@@ -20,7 +20,7 @@ Finish every task by running `python3 tools/check_all.py` and appending to
 
 These cannot be closed by an agent. They need the parts in hand or a
 mechanical drawing. See the top of this file's companion discussion in
-`README.md` ("Of the routed board").
+`docs/building.md` ("Of the routed board").
 
 * ~~Confirm the dual-gang pot footprint.~~ **DONE** — and it was wrong by
   2× in both axes. Fixed from the Alps RK097 catalogue drawing. See
