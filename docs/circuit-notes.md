@@ -12,7 +12,7 @@ crossover whose crossover frequencies are continuously variable by turning a
 pot. Q is set by one resistor per filter, so the alignment can be moved between
 Linkwitz-Riley (Q = 0.5, as drawn) and Butterworth (Q = 0.707).
 
-```
+```text
                 +---- HIGH  (HP of filter 1)
                 |
 INPUT -> U1A -> filter 1 (VR1, 680 Hz - 4.8 kHz)
@@ -32,7 +32,7 @@ against the `retuned-quad-smd` variant, which is the one in `pcb/`.
 
 Signal path, end to end:
 
-```
+```text
 J2 -> VR6 -> C0/R1/U1A -> filter 1 -+-> HIGH_PRE -> VR3 -> R31 -+-> U3A -> R25 -> C13 -> J3
    in   master   input buffer       |                          |  buffer  DC block  HIGH
         volume                      |                          Q1 (mute)
@@ -185,7 +185,7 @@ interfering: with `MUTE_SS` down at −15 V and a button holding one gate at
 `SW1`–`SW3` are **on the board**, in the front-panel row between the volume
 pots — one beside each band's volume trim:
 
-```
+```text
  MASTER | [LOW mute]  LOW VOL | LOW/MID | [MID mute]  MID VOL | MID/HIGH |
         [HIGH mute]  HIGH VOL
 ```
@@ -246,7 +246,7 @@ matters is not the contact resistance but whether the gate still gets close
 enough to 0 V to keep the JFET conducting. The contact and `R34` form a
 divider off −15 V:
 
-```
+```text
 Vg = -15 * Rc / (Rc + 1 MΩ)
 ```
 
@@ -368,7 +368,7 @@ the first integrator, one from the final integrator:
 With the non-inverting input fed from the bandpass output through Rq and
 loaded to ground by Rg, and the three equal resistors R on the inverting node:
 
-```
+```text
 Q = (Rq + Rg) / (3 * Rg)
 ```
 
@@ -381,7 +381,7 @@ Q = (Rq + Rg) / (3 * Rg)
 Crossover frequency is set by the series combination of the pot gang and its
 3.3 k series resistor, against the integrator capacitor:
 
-```
+```text
 f = 1 / (2 * pi * R * C)
 ```
 
@@ -406,7 +406,7 @@ Two things are being chosen at once, and it's worth separating them:
 
 So pick Rs from the ratio you want, then C from the frequency you want:
 
-```
+```text
 Rs   = Rpot / (ratio - 1)
 C    = 1 / (2 * pi * Rs * f_max)
 ```

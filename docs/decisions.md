@@ -17,7 +17,7 @@ down even when — especially when — the answer was "no difference".
 Copy this block, fill it in, append it at the end. Keep it short; the
 numbers matter more than the prose.
 
-```
+```text
 ### YYYY-MM-DD — one-line summary
 **Question:** what you were trying to find out.
 **Method:** the exact command(s), so it can be re-run.
@@ -224,7 +224,7 @@ then scored each rejected flip term by term.
 **Result:** **9 of 48 two-pad parts are still reversed, worth 23.5 mm**,
 and `ov` blocks every one of them:
 
-```
+```text
 ref      d(total) d(hpwl mm)   terms that moved
 C14        1518.3      -3.05   ov +1741, esc -221, hpwl -2
 D1         9166.4      -3.40   ov +5508, near +3660, hpwl -2

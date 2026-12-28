@@ -248,7 +248,7 @@ them - the very part that started this. That is not the pass failing to
 look. Scoring each rejected flip term by term says the same thing about
 every one of them:
 
-```
+```text
 ref      d(total) d(hpwl mm)   terms that moved
 C14        1518.3      -3.05   ov +1741, esc -221, hpwl -2
 D1         9166.4      -3.40   ov +5508, near +3660, hpwl -2
@@ -671,7 +671,7 @@ go hunting for a board size that rescues it.
 
 The board is **4-layer** as of the on-board-mute-button work:
 
-```
+```text
 L1  TopLayer     signal, every SMD pad, GND pour
 L2  Inner1 (21)  SOLID GND PLANE - not routable, no signal ever
 L3  Inner2 (22)  signal
