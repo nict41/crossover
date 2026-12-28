@@ -31,10 +31,9 @@ button is one of the pair (`SWITCH_PITCH`) - a 2.8 mm plunger does not
 need a knob's worth of panel.
 
 **The height of each axis above the board is not given here.** It is a
-datasheet number for the specific pot and push-switch, and this board's
-pot body is an unverified hand-drawn footprint (see
-[`pcb-notes-smd.md`](pcb-notes-smd.md)). Measure it once from the real
-parts; it is the same offset for the whole row.
+datasheet number for the specific pot and push-switch, and it is not
+recorded in this repository. Measure it once from the real parts; it is
+the same offset for the whole row.
 
 ## Mounting holes
 

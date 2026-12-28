@@ -1224,7 +1224,7 @@ job: run it with a timeout and don't poll it in a tight loop.
 
 ### Current board: 4 layers, 149.6 x 63.5 mm, two pinned rows, verifies CLEAN
 
-`SEED=17 ROUTE_SEED=0`, 86 footprints, 242 pads, 227 tracks, 159 vias,
+`SEED=17 ROUTE_SEED=0`, 86 footprints, 242 pads, 223 tracks, 158 vias,
 58% utilised. `verify()` passes every check and `validate_fab.py` passes
 offline, including the LCSC stock query.
 

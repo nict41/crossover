@@ -44,7 +44,7 @@ by block, is in
 ![SMD board](../pcb/esp-p148-3way-crossover-retuned-quad-smd-pcb.png)
 
 ```
-board 149.6 x 63.5 mm | 86 footprints | 242 pads | 227 tracks | 159 vias
+board 149.6 x 63.5 mm | 86 footprints | 242 pads | 223 tracks | 158 vias
 verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
 ```
