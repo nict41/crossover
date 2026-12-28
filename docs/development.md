@@ -50,7 +50,7 @@ build rather than ship quietly.
 
 ## Repository layout
 
-```
+```text
 schematic/   EasyEDA schematics (.json + .legacy.json), one pair per variant,
              each with a matching .svg / .png preview
 pcb/         the routed SMD board (+ .svg / .png preview)

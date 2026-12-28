@@ -23,7 +23,7 @@ One channel. Build two for stereo.
 The generator routes the board and then checks it with geometry that does not
 reuse the router's own bookkeeping. On the current output:
 
-```
+```text
 board 149.6 x 63.5 mm | 86 footprints | 242 pads | 223 tracks | 158 vias
 verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
@@ -50,7 +50,7 @@ between a clean verify and a permanent defect. Ground used to be repaired
 AFTERWARDS, by looking for somewhere to put a via once the traces were
 down, and by then the answer at the worst pads was "nowhere":
 
-```
+```text
 plane via Q1.2:   no site in 33 candidates (clearance x32, drill keepout x1)
 plane via U2D.12: no site in 33 candidates (clearance x27, drill keepout x6)
 ```
@@ -83,7 +83,7 @@ TRACE has room for its own half-width, plus `contested` wherever two nets'
 rings merely overlap. Between two SOIC pads nearly every cell is
 contested, so it refuses a via that has 2.9x the clearance it needs:
 
-```
+```text
 via centred on a SOIC ground pad
   neighbour pad edge  3.75 units from the pad centre
   via pad edge        1.40
