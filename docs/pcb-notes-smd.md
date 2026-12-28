@@ -525,8 +525,8 @@ Everything that has to reach an edge is pinned into one of **two rigid
 rows**, and they go down before anything else is placed:
 
 * the **panel row** on the front edge - nine controls, `PANEL_X`/`PANEL_Y`
-* the **rear row** on the opposite edge - `J2` (IN), `J5` (LOW), `J1`
-  (power), `J4` (MID), `J3` (HIGH), on `REAR_X`/`REAR_Y`
+* the **rear row** on the opposite edge - `J2` (IN), `J5` (LOW), `J4`
+  (MID), `J3` (HIGH), `J1` (power), on `REAR_X`/`REAR_Y`
 
 The x of each rear part is borrowed from the panel row, so the two line
 up: `J2` above MASTER (the input feeds the master volume, so that is the
@@ -1104,7 +1104,7 @@ thinks it wrote:
   enough stock to matter. A part number that returns *no* search results
   fails the run outright: that is an end-of-lifed line, not a stock-out,
   and it makes the board unbuildable while every geometric check passes.
-* **Documentation** — every designator written in backticks across the six
+* **Documentation** — every designator written in backticks across the
   hand-written markdown files must be a real part or net on this board.
   Designator rot is silent otherwise: nothing about the copper is wrong
   when a document names a capacitor that moved three revisions ago.
@@ -1186,13 +1186,11 @@ master is the wrong control architecture for preamp duty.
 * **The 10 µF input coupling cap is an aluminium electrolytic**, as in the ESP
   original. It sees no DC bias, which is normal for this position but not ideal;
   substitute a film part on the through-hole build if it bothers you.
-* **Verify every hand-drawn footprint against its real datasheet before
-  ordering** — the SOIC-14 (pin pitch/row spacing), the 10 µF electrolytic
-  (pad spacing/diameter), and VR3/VR4/VR5's pad pitch (assumed identical to one gang of the
-  dual-gang pattern, not traced from Alps' RK097 mechanical drawing
-  specifically) are all parametrised guesses at a standard pattern, not
-  pulled from a manufacturer's drawing for the exact part. Cheap to get
-  wrong, cheap to check.
+* **Check the pots you buy against the footprint.** The SOIC-14, 10 µF
+  electrolytic and Alps RK097 pot footprints were checked against datasheets
+  on 2026-08-21, and the last two corrected (see
+  [`decisions.md`](decisions.md)). A different pot may not match, and the
+  board drills no holes for locating bosses.
 * **R1/R3/R13's pad thermal mass is asymmetric** on a couple of them by
   virtue of position, not value — a minor tombstoning risk during reflow, not
   large enough to be worth a placement constraint on its own, but worth a
