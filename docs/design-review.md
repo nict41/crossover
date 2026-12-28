@@ -366,7 +366,9 @@ transient the coupling caps already block the DC part of.
 ## 10. Assembly and mechanical
 
 * **`U1`/`U2`/`U3` pin-1 orientation is unverified against JLCPCB's
-  convention.** The SOIC-14 is a hand-drawn footprint. Check pin 1 in the
+  convention.** The SOIC-14 footprint's dimensions match the MC33079 datasheet (see
+  [`decisions.md`](decisions.md)), but its rotation in JLCPCB's assembly has not
+  been confirmed. Check pin 1 in the
   assembly preview before paying — this is the classic way an assembled
   board comes back useless. The same goes for the polarity of `D1`–`D4`
   and the seven electrolytics.

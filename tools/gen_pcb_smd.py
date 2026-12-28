@@ -4568,7 +4568,7 @@ with open(os.path.join(ROOT, "docs", "parts.md"), "w") as f:
 #
 # X only.  How far the shaft axis sits ABOVE the board is a datasheet
 # number for the specific pot and button, and this project's pot body is
-# explicitly an unverified hand-drawn footprint - so stating a height here
+# checked against a datasheet in plan only - so stating a height here
 # would be inventing the one dimension that cannot be checked.  The
 # horizontal spacing is the hard part and is exact; the vertical offset is
 # one number the builder sets once for the whole row.
@@ -4617,10 +4617,9 @@ _pd += ["",
         "need a knob's worth of panel.",
         "",
         "**The height of each axis above the board is not given here.** It is a",
-        "datasheet number for the specific pot and push-switch, and this board's",
-        "pot body is an unverified hand-drawn footprint (see",
-        "[`pcb-notes-smd.md`](pcb-notes-smd.md)). Measure it once from the real",
-        "parts; it is the same offset for the whole row.",
+        "datasheet number for the specific pot and push-switch, and it is not",
+        "recorded in this repository. Measure it once from the real parts; it is",
+        "the same offset for the whole row.",
         "",
         "## Mounting holes",
         "",
