@@ -20,8 +20,8 @@ without checking, you will silently rebuild work that is already pushed
 and then fight a conflict to land it.
 
 ```sh
-git fetch origin claude/variable-crossover-diagram-0nodxz
-git reset --hard origin/claude/variable-crossover-diagram-0nodxz
+git fetch origin main
+git reset --hard origin/main
 git log --oneline -3          # sanity-check against the remote
 ```
 

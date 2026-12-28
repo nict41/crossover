@@ -131,6 +131,7 @@ tools/       gen_schematic.py     — generates the schematics
              place.py / anneal.c / canneal.py   — the placement anneal
              router.c / croute.py               — the grid maze router
              geom.c  / cgeom.py                 — the exact-geometry checks
+kicad/       GENERATED: a KiCad 8 schematic, and a placed but unrouted board
 sim/         GENERATED: the ngspice deck (crossover.net, models.lib,
              jfet-*.lib). Analysis decks and their results are not committed.
 ```
@@ -524,3 +525,8 @@ The ESP article grants personal use and one printed copy for reference while
 building; commercial use needs Rod Elliott's written permission. This repository
 holds a re-drawn schematic for personal construction — please read the article
 itself, and buy the ESP PCB if you want one.
+
+The scripts in `tools/` are released under the [MIT License](tools/LICENSE).
+That covers the code only. It does not cover the circuit, or the schematics,
+board, BOM and simulation files generated from it, which are subject to the
+terms above.
