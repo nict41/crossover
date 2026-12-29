@@ -50,7 +50,7 @@ by block, is in
 ![SMD board](../pcb/esp-p148-3way-crossover-retuned-quad-smd-pcb.png)
 
 ```text
-board 149.6 x 63.5 mm | 86 footprints | 242 pads | 223 tracks | 158 vias
+board 149.6 x 63.5 mm | 86 footprints | 242 pads | 204 tracks | 128 vias
 verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
 ```
@@ -190,8 +190,10 @@ verified layout; see the next list for its limitations.
   (see [`decisions.md`](decisions.md)), but the board drills no holes for
   locating bosses. If your pots have them, drill for them before soldering:
   a hole in the wrong place is a re-order, a missing one is a hand drill.
-* **Pin 1 of the SOIC-14s is unconfirmed against JLCPCB's rotation
-  convention.** Check it in the assembly preview before paying.
+* **Part rotation has not been seen in JLCPCB's preview.** The angles in this
+  repo's CPL are checked against LCSC's own footprints. If the preview of the
+  EasyEDA export shows a part turned, use the angle from
+  `bom/jlcpcb-cpl-retuned-quad-smd.csv`.
 * **Whether the silkscreen renders after import is untested.** Our `TEXT`
   shapes carry no pre-rendered glyph path, which is normal for generated
   files and expected to work — but it is the one thing that cannot be

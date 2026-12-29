@@ -295,7 +295,10 @@ def resistor(ref, value, x, y, vertical=False, label_side=1, above=False,
 
 
 def capacitor(ref, value, x, y, vertical=False, polar=False, label_side=1,
-              above=False, package="C_AXIAL-0.2"):
+              above=False, package="C_AXIAL-0.2", flip=False):
+    """Pin 1 is the POSITIVE terminal of a polarised part.  `flip` puts it
+    at the bottom of a vertical symbol, for a capacitor whose lower end is
+    the more positive one (C16, which hangs from a negative node)."""
     a = attrs_of([("package", package), ("nameAlias", "Value"),
                   ("Value", value), ("spicePre", "C"), ("spiceSymbolName", "Capacitor")])
     sub = []
@@ -314,16 +317,18 @@ def capacitor(ref, value, x, y, vertical=False, polar=False, label_side=1,
     else:
         sub.append(PL([(x - 12, y - 4), (x + 12, y - 4)], width=2))
         sub.append(PL([(x - 12, y + 4), (x + 12, y + 4)], width=2))
-        sub.append(PIN(1, x, y - 30, "M %d %d v 26" % (x, y - 30), 270))
-        sub.append(PIN(2, x, y + 30, "M %d %d v -26" % (x, y + 30), 90))
+        top, bot = (2, 1) if flip else (1, 2)
+        sub.append(PIN(top, x, y - 30, "M %d %d v 26" % (x, y - 30), 270))
+        sub.append(PIN(bot, x, y + 30, "M %d %d v -26" % (x, y + 30), 90))
         sub.append(T("P", x + 18 * label_side, y - 2, ref,
                      anchor="start" if label_side > 0 else "end"))
         sub.append(T("N", x + 18 * label_side, y + 12, value,
                      anchor="start" if label_side > 0 else "end"))
         if polar:
-            sub.append(T("L", x - 10, y - 12, "+", anchor="middle"))
-        add_pin(ref, 1, x, y - 30)
-        add_pin(ref, 2, x, y + 30)
+            sub.append(T("L", x - 10, y + 20 if flip else y - 12, "+",
+                         anchor="middle"))
+        add_pin(ref, top, x, y - 30)
+        add_pin(ref, bot, x, y + 30)
     LIB(x, y, a, sub)
 
 
@@ -338,19 +343,28 @@ POT_DUAL = "POT-9MM-DUAL"
 
 
 def pot(ref, value, x, y, package=POT_DUAL):
-    """Horizontal potentiometer: 1 = left end, 2 = wiper (below), 3 = right end."""
+    """Horizontal potentiometer: 3 = left end, 2 = wiper (below), 1 = right end.
+
+    Pin 1 is the ANTICLOCKWISE end of the real part: facing the shaft with
+    the terminals down it is the left-hand one, which is also where the
+    footprints put it.  Every pot here is drawn with its signal entering on
+    the left and its cold end (or the strap to the wiper) on the right, so
+    the right-hand end has to be pin 1 for clockwise to mean louder and
+    higher in frequency.  They were numbered the other way round until
+    2026-12-29 and all six knobs worked backwards - which also reversed the
+    log taper of the volume controls.  validate_fab.py now checks it."""
     a = attrs_of([("package", package), ("nameAlias", "Value"),
                   ("Value", value), ("spicePre", "R"),
                   ("spiceSymbolName", "Potentiometer")])
     sub = [RECT(x - 20, y - 6, 40, 12),
-           PIN(1, x - 30, y, "M %d %d h 10" % (x - 30, y), 180),
-           PIN(3, x + 30, y, "M %d %d h -10" % (x + 30, y), 0),
+           PIN(3, x - 30, y, "M %d %d h 10" % (x - 30, y), 180),
+           PIN(1, x + 30, y, "M %d %d h -10" % (x + 30, y), 0),
            PIN(2, x, y + 30, "M %d %d v -12" % (x, y + 30), 90),
            PG([(x - 6, y + 18), (x + 6, y + 18), (x, y + 8)], fill=SYM_COLOR),
            T("P", x, y - 14, ref, anchor="middle"),
            T("N", x, y - 24, value, anchor="middle")]
-    add_pin(ref, 1, x - 30, y)
-    add_pin(ref, 3, x + 30, y)
+    add_pin(ref, 3, x - 30, y)
+    add_pin(ref, 1, x + 30, y)
     add_pin(ref, 2, x, y + 30)
     LIB(x, y, a, sub)
 
@@ -1093,8 +1107,11 @@ def draw(cfg):
         w((sx, my - 90), (sx + 60, my - 90))
         netlabel("MUTE_SS", sx + 60, my - 90, anchor="start", dx=4, dy=3)
         w((sx, my - 90), (sx, my - 60))
+        # flip: MUTE_SS rests near -15 V, so GND is the POSITIVE end.  It
+        # was fitted backwards until 2026-12-29, and the simulation could
+        # not say so because an ideal capacitor has no polarity.
         capacitor("C16", "10uF", sx, my - 30, vertical=True, polar=True,
-                  label_side=-1, package="CASE-D5xL5.4")
+                  label_side=-1, package="CASE-D5xL5.4", flip=True)
         w((sx, my), (sx, my + 30))
         gnd(sx, my + 30)
         # Re-mute FAST on the way down.  On power-up the rail is below the

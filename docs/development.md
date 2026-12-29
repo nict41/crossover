@@ -74,7 +74,9 @@ tools/       gen_schematic.py     — generates the schematics
              gen_pcb_smd.py       — SMD PCB, routed + verified
              gen_range_diagram.py — generates the range diagram
              validate_fab.py      — EasyEDA import + JLCPCB limit checks
-             find_board.py        — searches seeds/route orders for a clean board
+             placement.json       — INPUT: where every part sits, and the net order
+             refine_board.py      — tidies that placement, judged by the router
+             find_board.py        — searches seeds/route orders for a new board
              gen_spice.py         — SPICE deck, from the same netlist as the board
              run_sim.py           — runs the circuit-verification suite
              place.py / anneal.c / canneal.py   — the placement anneal

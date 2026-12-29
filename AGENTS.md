@@ -73,8 +73,12 @@ most valuable line in the repo, and the reason nobody has to try it twice.
 
 This decides whether you can work in parallel with anyone else.
 
-Anything that changes **footprint geometry, placement weights, the panel
-or rear rows, `SEED`, `MOUNT_*`, `EDGE*`, or the netlist** invalidates the
+The committed placement is an input, `tools/placement.json`. A change to the
+netlist that keeps the same parts only needs a re-route, and
+`tools/refine_board.py` if that leaves problems. Try that first.
+
+Anything that changes **the list of parts, footprint geometry, the panel
+or rear rows, `MOUNT_*` or `EDGE*`** can invalidate the
 placement. The board then has to be re-searched — a seed sweep plus a
 route-order sweep, tens of minutes — and the result is a *different board*.
 Two agents cannot both do this and merge; the second one's search is
@@ -97,7 +101,8 @@ python3 tools/gen_pcb_smd.py       # the board: places, routes, verifies
 python3 tools/gen_spice.py         # the simulation deck
 python3 tools/run_sim.py           # circuit verification suite (needs ngspice)
 python3 tools/validate_fab.py      # EasyEDA import + JLCPCB limits + docs
-python3 tools/find_board.py --seeds 1-24 --jobs 4    # search for a clean board
+python3 tools/refine_board.py --minutes 30   # tidy the committed placement
+python3 tools/find_board.py --seeds 1-24 --jobs 4    # search for a new board
 ```
 
 **Order matters.** `gen_pcb_smd.py` reads the netlist `gen_schematic.py`

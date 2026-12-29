@@ -67,7 +67,7 @@ C12 0 VEE 10u
 C13 N2260_1250 HIGH 10u
 C14 N2260_1400 MID 10u
 C15 N2260_1550 LOW 10u
-C16 MUTE_SS 0 10u
+C16 0 MUTE_SS 10u
 C2 N1400_300 LP1 33n
 C3A N950_900 N1100_900 33n
 C3B N950_900 N1100_900 33n
@@ -79,7 +79,7 @@ C7 VCC 0 100n
 C8 0 VEE 100n
 C9 VCC 0 100n
 
-* ---- potentiometers (k = rotation, 0..1) ----
+* ---- potentiometers (k = clockwise rotation, 0..1) ----
 RVR1A_a N680_300 N830_300 {max(1-kf1,1e-4)*20k}
 RVR1B_a N1100_300 N1280_300 {max(1-kf1,1e-4)*20k}
 RVR2A_a N680_900 N830_900 {max(1-kf2,1e-4)*20k}

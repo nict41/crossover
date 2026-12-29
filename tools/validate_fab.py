@@ -26,6 +26,7 @@ point is that the board can be ordered without special handling.
 
 import csv
 import json
+import math
 import os
 import sys
 import re
@@ -645,6 +646,117 @@ def check_panel_doc(doc):
         note("docs/panel-drilling.md was generated from this board")
 
 
+# =========================================================================
+#  parts that are the right part, fitted the wrong way round
+# =========================================================================
+# Every one of these passed every check above for months.  A capacitor
+# fitted backwards, a knob that turns the wrong way and an op-amp placed a
+# quarter turn off all have perfect copper, perfect clearance and a pad set
+# that matches the schematic exactly - because the schematic was wrong too.
+
+# DC level each net settles at, for the nets a polarised capacitor touches.
+# Anything not listed is an audio node sitting at about 0 V.
+DC_LEVEL = {"+15V": 15.0, "-15V": -15.0, "MUTE_SS": -14.0}
+
+# LCSC's own footprint for each polarised package, at rotation 0: the pin
+# that identifies it and where that pin sits relative to the centre, in
+# arbitrary units with y UP.  Read from the EasyEDA library entries for
+# C81598, C9376, C258195 and C2858858.  Diodes are keyed by OUR pin number,
+# which is 1 = anode; LCSC numbers the cathode 1 and draws it on the left.
+JLC_REF = {
+    "1N4148W": {"1": (1, 0), "2": (-1, 0)},
+    "MC33079": {"1": (-15, -10.3), "7": (15, -10.3),
+                "8": (15, 10.3), "14": (-15, 10.3)},
+    "MMBFJ112": {"1": (4.86, -3.74), "2": (4.86, 3.74), "3": (-4.86, 0)},
+    "10uF": {"1": (-1, 0), "2": (1, 0)},
+}
+
+
+def board_parts(doc):
+    """{designator: {pad number: [(x, y up, net), ...]}} from the copper."""
+    out = {}
+    for sh in doc["shape"]:
+        if not sh.startswith("LIB~"):
+            continue
+        ref, pads = None, {}
+        for sub in sh.split("#@$"):
+            f = sub.split("~")
+            if f[0] == "TEXT" and f[1] == "P":
+                ref = f[10]
+            elif f[0] == "PAD":
+                pads.setdefault(f[8], []).append(
+                    (float(f[2]), -float(f[3]), f[7]))
+        if ref:
+            out[ref] = pads
+    return out
+
+
+def check_orientation(doc):
+    """Capacitor polarity, knob direction, and the CPL's rotations."""
+    parts = board_parts(doc)
+    before = len(problems)
+    values = {}
+    for row in csv.DictReader(open(BOM)):
+        for ref in row["Designator"].split(","):
+            values[ref.strip()] = row["Comment"]
+
+    caps = [r for r, v in values.items() if v == "10uF"]
+    for ref in caps:
+        plus, minus = (parts[ref][n][0][2] for n in ("1", "2"))
+        if DC_LEVEL.get(plus, 0.0) < DC_LEVEL.get(minus, 0.0):
+            bad("%s is backwards: its + pad is on %s (%+g V) and its - pad "
+                "on %s (%+g V)" % (ref, plus, DC_LEVEL.get(plus, 0.0),
+                                   minus, DC_LEVEL.get(minus, 0.0)))
+
+    # Facing the shaft, a pot's left-hand terminal is its anticlockwise
+    # end.  The panel edge is the bottom of the board, so left on the board
+    # is left to the user.  A volume control must have ground there; a
+    # frequency control must have the wiper strapped there, so clockwise
+    # shortens the resistance and raises the frequency.
+    pots = [r for r in parts if r.startswith("VR")]
+    for ref in pots:
+        rows = {}
+        for num, pads in parts[ref].items():
+            for x, y, net in pads:
+                rows.setdefault(y, []).append((x, num, net))
+        for row in rows.values():
+            left, wiper, right = [net for _x, _n, net in sorted(row)]
+            ok = left == wiper != right or (left == "GND" != right)
+            if not ok:
+                bad("%s turns the wrong way: anticlockwise end on %s, "
+                    "wiper on %s, clockwise end on %s"
+                    % (ref, left, wiper, right))
+
+    turned = 0
+    for row in csv.DictReader(open(CPL)):
+        ref = row["Designator"]
+        want = JLC_REF.get(values.get(ref))
+        if not want:
+            continue
+        got = {n: complex(*parts[ref][n][0][:2]) for n in want}
+        # Compare the vectors between pins, not from a centre: the centre is
+        # a convention and the pin-to-pin directions are not.
+        angle = float(row["Rotation"])
+        spin = complex(math.cos(math.radians(angle)),
+                       math.sin(math.radians(angle)))
+        names = sorted(want)
+        for a, b in zip(names, names[1:]):
+            here = got[b] - got[a]
+            lib = (complex(*want[b]) - complex(*want[a])) * spin
+            cos = (here * lib.conjugate()).real / (abs(here) * abs(lib))
+            if cos < 0.95:
+                bad("%s: the CPL says %g degrees, but JLCPCB's %s turned "
+                    "that far does not land on these pads (pins %s-%s)"
+                    % (ref, angle, values[ref], a, b))
+                break
+        else:
+            turned += 1
+    if len(problems) == before:
+        note("%d electrolytics the right way round, %d pots turn clockwise "
+             "for more, %d polarised parts match JLCPCB's rotation"
+             % (len(caps), len(pots), turned))
+
+
 def main():
     if not os.path.exists(PCB):
         print("no board at %s - run gen_pcb_smd.py" % PCB)
@@ -655,6 +767,7 @@ def main():
     check_silk_overlaps(doc)
     check_assembly(doc)
     check_netlist(doc)
+    check_orientation(doc)
     check_docs()
     check_generated_docs()
     check_panel_doc(doc)

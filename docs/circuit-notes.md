@@ -101,6 +101,10 @@ Four pots on the front edge, all passive attenuators, all audio (log) taper.
 | `VR4` | 10 kΩ log | MID band trim |
 | `VR5` | 10 kΩ log | LOW band trim |
 
+Every knob turns clockwise for more: louder, or a higher crossover frequency.
+Pin 1 of each pot is its anticlockwise end. On the volume pots that end is
+grounded, and on the frequency pots it is joined to the wiper.
+
 The three band trims sit between each filter's output and its buffer, not at
 the terminal block: the filter op-amps are low impedance and drive 10 kΩ
 without effect, a divider only ever attenuates so there is no new clipping
@@ -147,6 +151,9 @@ whole trick — with the rails still coming up, every gate sits near 0 V and
 every band is muted, for free, with no logic and no relay. `R40`/`C16` then
 walk `MUTE_SS` down to −15 V, the 1 MΩ pulldowns pinch the JFETs off, and
 the outputs come alive after the filter has stopped lurching.
+
+`C16`'s positive end is the **grounded** one, because `MUTE_SS` settles near
+−15 V. It was drawn the other way round until December 2026.
 
 **The soft-start time constant is 2.5 s, not 10 s.** `R40` is 1 MΩ and
 `C16` is 10 µF, which looks like 10 s — but while `MUTE_SS` is above the
@@ -320,7 +327,7 @@ Supply pins live on the `A` section of `U1` and `U2` and on `U3D`. The
 placement search is told which bypass cap belongs to which op-amp
 (`BYPASS_NEAR`) and prices the pin-to-pin distance directly, because nothing
 else in the cost model can see it — a cap on two board-spanning nets costs
-almost no wirelength wherever it is put. They are 4.2–10.0 mm from their
+almost no wirelength wherever it is put. They are 3.1–9.7 mm from their
 pins on the committed board, against 37–63 mm before that term existed.
 
 ## Stage-by-stage
