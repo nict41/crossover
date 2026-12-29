@@ -98,6 +98,10 @@ them are edge or panel hardware:
 
 ## Ordering
 
+Buy one mute button first and [check it with a meter](first-test.md#before-you-order):
+if its contacts work the other way round, the board has to change before you order
+it.
+
 The steps are in [Ordering](pcb-notes-smd.md#ordering). Rebuild the copper areas
 first: see [What to check once it is open](importing.md#what-to-check-once-it-is-open).
 
