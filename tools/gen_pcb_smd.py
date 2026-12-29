@@ -444,6 +444,13 @@ def silk_ref_beside(box, s, size, local_dir):
     _beside(box, s, size, local_dir, silk_ref)
 
 
+def label_up(local=(0, -1)):
+    """`local`, reversed where the part is turned end for end, so a label is
+    always above a level part and to the right of an upright one.  Without
+    it a row of resistors has its names alternately above and below."""
+    return local if xf_rot() in (0, 1) else (-local[0], -local[1])
+
+
 def silk_beside(box, s, size, local_dir):
     """silk_ref_beside() for a plain label rather than a designator.
 
@@ -564,7 +571,7 @@ def fp_chip(ref, x, y, net_of, value, kind="0805"):
     # made 180/270 look unavailable to the placer: every chip failed the
     # silk-over-own-pad probe the moment those angles were offered.
     silk_ref_beside((x - off - w / 2, y - h / 2, x + off + w / 2, y + h / 2),
-                    ref, DESIG_SIZE, (0, -1))
+                    ref, DESIG_SIZE, label_up())
     fp_end(ref, _m, x, y)
     part_record(ref, value, x, y, True, kind)
 
@@ -591,7 +598,7 @@ def fp_sod123(ref, x, y, net_of, value):
     # +/-X, so the label goes clear along Y and silk_ref_beside() keeps it
     # there at every rotation.
     silk_ref_beside((x - off - pw / 2, y - ph / 2, x + off + pw / 2,
-                     y + ph / 2), ref, DESIG_SIZE, (0, -1))
+                     y + ph / 2), ref, DESIG_SIZE, label_up())
     fp_end(ref, _m, x, y)
     part_record(ref, value, x, y, True, "SOD-123")
 
@@ -715,7 +722,8 @@ def fp_elec(ref, x, y, net_of, value):
     track([(x + r * math.cos(2 * math.pi * i / n),
             y + r * math.sin(2 * math.pi * i / n)) for i in range(n + 1)],
           TOPSILK, SILK_W)
-    silk_ref_beside((x - 12.5, y - r, x + 12.5, y + r), ref, DESIG_SIZE, (0, -1))
+    silk_ref_beside((x - 12.5, y - r, x + 12.5, y + r), ref, DESIG_SIZE,
+                    label_up())
     silk(x - 15.5, y + 1, "+")
     fp_end(ref, _m, x, y)
     part_record(ref, value, x, y, True, "CASE-D5xL5.4")
@@ -736,7 +744,9 @@ def fp_pads(ref, x, y, net_of, n=3, label="", horiz=False, names=None):
     else:
         silk_rect(x - 5, y - 5, x + 5, y + (n - 1) * 10 + 5)
         rlax, rlay = x + 6.5, y - 2
-    silk_ref(rlax, rlay, ref, LABEL_SIZE)
+    if n == 1:                 # a test point: named above, like the chips
+        rlax, rlay = x - 0.31 * DESIG_SIZE * len(ref), y - 6.5
+    silk_ref(rlax, rlay, ref, DESIG_SIZE if n == 1 else LABEL_SIZE)
     fp_end(ref, _m, x, y)
     part_record(ref, label or ref, x, y, False, "THT-PAD")
 
@@ -1169,9 +1179,12 @@ PANEL_WIDTH = _x
 # of the board it lands on - the placement search, having no wirelength
 # reason to put it anywhere in particular, parked the two-line version
 # straight across the middle.  Squarer text tucks into a corner instead.
-TITLE_LINES = ["ESP P148 3-WAY VARIABLE CROSSOVER",
-               "RETUNED QUAD SMD - ONE CHANNEL",
-               "%s / %s" % (RANGES.get("VR1", ""), RANGES.get("VR2", ""))]
+# (text, letter height, baseline)
+TITLE_LINES = [("ESP P148", 14.0, 0.0),
+               ("3-WAY VARIABLE CROSSOVER", 5.0, 11.0),
+               ("RETUNED QUAD SMD - ONE CHANNEL", 3.8, 18.5),
+               ("%s / %s" % (RANGES.get("VR1", ""), RANGES.get("VR2", "")),
+                3.8, 25.0)]
 
 # Electrolytics are identified by VALUE, not by designator.  C0 used to be
 # the only one and was named explicitly; the board now also has bulk supply
@@ -1212,8 +1225,8 @@ def boxes_overlap(a, b):
 
 
 def draw_title():
-    for _k, _line in enumerate(TITLE_LINES):
-        silk(0, 5.5 * _k, _line)
+    for _line, _size, _dy in TITLE_LINES:
+        silk(0, _dy, _line, _size)
 
 
 def drawer(ref):
@@ -1828,6 +1841,96 @@ for _ref in sorted(POSE):
     PLACED_BOX[_ref] = placed[-1]
 
 
+# ---- artwork --------------------------------------------------------------
+# Printing that belongs to the board rather than to a part.  It goes down
+# before routing, so the text keepouts below apply to it like any other
+# label.  Positions are in part-area coordinates, like placement.json, and
+# match the rows in tools/arrange_board.py.
+MASKOPEN = 7                 # EasyEDA's top solder mask layer
+GOLD_W = 2.2                 # bare-copper line, 0.56 mm
+ART_KEEP = []                # rectangles no top-layer signal may enter
+GOLD = []                    # the bare-copper lines themselves
+
+
+def art_line(pts, w=SILK_W):
+    track([(x + EDGE_X, y + EDGE) for x, y in pts], TOPSILK, w)
+
+
+def round_box(x0, y0, x1, y1, r=5.0):
+    """A closed outline with round corners."""
+    pts = []
+    for cx, cy, a0 in ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0),
+                       (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)):
+        for k in range(7):
+            a = math.radians(a0 + 15 * k)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+    return pts + pts[:1]
+
+
+def art_heading(x, y, text, width, onward=False):
+    """A stage name with a bar over it that starts with a solid tab, and
+    arrows after it where the signal carries on to the next stage."""
+    for k in range(3 if onward else 0):
+        at = x + width + 3 + 3.5 * k
+        art_line([(at, y - 10.5), (at + 2.5, y - 8), (at, y - 5.5)])
+    art_line([(x, y - 8), (x + width, y - 8)])
+    art_line([(x, y - 8), (x + 9, y - 8)], 2.0)
+    silk(x + EDGE_X, y + EDGE, text, 5.0)
+
+
+def art_response(x0, y0, x1, y1):
+    """This board's own three responses, in bare gold-plated copper.
+
+    Drawn from the formula and not freehand: 12 dB/octave Linkwitz-Riley,
+    with both knobs at the end of their travel that sets the bands widest
+    apart.  20 Hz - 20 kHz across, 0 to -30 dB down."""
+    lo = float(RANGES["VR2"].split("Hz")[0])
+    hi = 1000.0 * float(RANGES["VR1"].split("-")[1].replace("kHz", ""))
+
+    def lp(f, f0):
+        return 1.0 / (1.0 + (f / f0) ** 2)
+
+    def hp(f, f0):
+        return 1.0 - lp(f, f0)
+
+    n = 90
+    for shape in (lambda f: lp(f, lo) * lp(f, hi),
+                  lambda f: hp(f, lo) * lp(f, hi),
+                  lambda f: hp(f, hi)):
+        pts = []
+        for k in range(n + 1):
+            db = 20 * math.log10(max(shape(20 * 1000 ** (k / n)), 1e-9))
+            if db >= -30.0:
+                pts.append((x0 + (x1 - x0) * k / n + EDGE_X,
+                            y0 - (y1 - y0) * db / 30.0 + EDGE))
+        GOLD.append(pts)
+        track(pts, MASKOPEN, GOLD_W)
+    art_line([(x0, y0 - 5), (x0, y1 + 3), (x1, y1 + 3)])
+    for f, text in ((20, "20"), (200, "200"), (2000, "2k"), (20000, "20k")):
+        x = x0 + (x1 - x0) * math.log10(f / 20.0) / 3
+        art_line([(x, y1 + 3), (x, y1 + 5.5)])
+        silk(x + EDGE_X - 0.31 * 3.6 * len(text), y1 + 10.5 + EDGE, text, 3.6)
+    for at, text in ((0.06, "LOW"), (0.385, "MID"), (0.86, "HIGH")):
+        silk(x0 + (x1 - x0) * at + EDGE_X, y0 - 5 + EDGE, text, 5.0)
+    ART_KEEP.append((x0 + EDGE_X - 2, y0 + EDGE - 3, x1 + EDGE_X + 2,
+                     y1 + EDGE + 2))
+
+
+ART_FROM = len(shapes)
+if _PIN and "VR1" in RANGES:
+    art_response(64.0, 14.0, 180.0, 56.0)
+    for _jack in ("J5", "J4", "J3"):
+        _x = POSE[_jack][0]
+        art_line(round_box(_x - 34.5, 43.6, _x + 36.5, 73.0))
+    art_line(round_box(468.0, 43.6, 548.0, 73.0))
+    art_heading(72.0, 86.6, "HIGH/MID FILTER", 46.0, True)
+    art_heading(212.0, 86.6, "MID/LOW FILTER", 46.0, True)
+    art_heading(20.0, 148.0, "INPUT", 34.0, True)
+    art_heading(352.0, 86.6, "OUTPUTS", 40.0)
+    art_heading(462.0, 124.0, "MUTES", 40.0)
+ART_TO = len(shapes)
+
+
 # ---- mounting holes: a corner is a WISH, not a position ------------------
 # The four holes used to be pinned at a fixed inset from each corner, which
 # works only for as long as nothing else wants that corner.  Something
@@ -2124,6 +2227,8 @@ def stamp_rect_for_silk(layer, x0, y0, x1, y1, netid):
 # copper is untouched - it's on the other side of the board, so it can't
 # visually clash with top silk.
 SILK_NET = 2 * 10 ** 6
+for _b in ART_KEEP:
+    stamp_rect_for_silk(TOP, _b[0], _b[1], _b[2], _b[3], SILK_NET)
 for _sh in shapes:
     _b = text_bbox(_sh)
     if _b is not None:
@@ -4195,13 +4300,247 @@ FAILED = route_with_ripup()
 # above the routing section - the relaxed retry pass needs them too, to
 # check a candidate path for real before committing it, not just hope a
 # relaxed pass is safe because it usually is)
+# ==========================================================================
+#  round the corners
+# ==========================================================================
+def raw_corners(pts):
+    """Undo chamfer(): the right-angled path the router found."""
+    out, i = [pts[0]], 1
+    while i < len(pts) - 1:
+        if i + 2 < len(pts) + 0:
+            (ax, ay), (bx, by) = pts[i], pts[i + 1]
+            (px, py), (qx, qy) = pts[i - 1], pts[i + 2]
+            short = math.dist(pts[i], pts[i + 1]) <= CHAMFER * 1.415
+            if short and ax != bx and ay != by:
+                if abs(py - ay) < 1e-9 and abs(qx - bx) < 1e-9:
+                    out.append((bx, ay))
+                    i += 2
+                    continue
+                if abs(px - ax) < 1e-9 and abs(qy - by) < 1e-9:
+                    out.append((ax, by))
+                    i += 2
+                    continue
+        out.append(pts[i])
+        i += 1
+    out.append(pts[-1])
+    # A corner cut from both sides at once leaves repeats behind.
+    return [p for k, p in enumerate(out)
+            if k == 0 or math.dist(p, out[k - 1]) > 1e-9]
+
+
+def fillet(raw, radius):
+    """`raw` with bend i turned into an arc of radius[i], drawn as short
+    straight pieces no more than 12 degrees apart."""
+    out = [raw[0]]
+    for i in range(1, len(raw) - 1):
+        r, turn = radius[i], bend(raw, i)
+        if r <= 0 or turn < 0.01:
+            out.append(raw[i])
+            continue
+        cx, cy = raw[i]
+        a, b = math.dist(raw[i - 1], raw[i]), math.dist(raw[i], raw[i + 1])
+        ux, uy = (cx - raw[i - 1][0]) / a, (cy - raw[i - 1][1]) / a
+        vx, vy = (raw[i + 1][0] - cx) / b, (raw[i + 1][1] - cy) / b
+        t = r * math.tan(turn / 2)
+        side = 1.0 if ux * vy - uy * vx > 0 else -1.0
+        x, y = cx - ux * t, cy - uy * t
+        ox, oy = x - side * uy * r, y + side * ux * r
+        n = max(2, int(math.ceil(math.degrees(turn) / 12)))
+        for k in range(n + 1):
+            w = side * turn * k / n
+            dx, dy = x - ox, y - oy
+            out.append((ox + dx * math.cos(w) - dy * math.sin(w),
+                        oy + dx * math.sin(w) + dy * math.cos(w)))
+    out.append(raw[-1])
+    return out
+
+
+def bend(raw, i):
+    """How far the path turns at point i, in radians."""
+    (ax, ay), (bx, by), (cx, cy) = raw[i - 1], raw[i], raw[i + 1]
+    ux, uy, vx, vy = bx - ax, by - ay, cx - bx, cy - by
+    return abs(math.atan2(ux * vy - uy * vx, ux * vx + uy * vy))
+
+
+def octilinear(a, b):
+    """Ways to join two points with level, upright and 45-degree runs."""
+    (ax, ay), (bx, by) = a, b
+    dx, dy = bx - ax, by - ay
+    d = min(abs(dx), abs(dy))
+    if d < 1e-9 or abs(abs(dx) - abs(dy)) < 1e-9:
+        return [[a, b]]
+    sx, sy = math.copysign(d, dx), math.copysign(d, dy)
+    rx, ry = (dx - sx) / 2, (dy - sy) / 2
+    return [[a, (bx - sx, by - sy), b], [a, (ax + sx, ay + sy), b],
+            [a, (ax + rx, ay + ry), (bx - rx, by - ry), b]]
+
+
+FILLETS = (24.0, 18.0, 13.0, 9.0, 6.5, 4.5, 3.0, 2.0, 1.2)
+
+
+def tidy_traces():
+    """Straighten every trace, then round its bends.
+
+    The router works on a 0.25-unit grid one cell at a time, so its
+    diagonals are staircases and a long run may carry a dozen tiny jogs.
+    Each trace is redrawn with the fewest level, upright and 45-degree runs
+    that fit, and every remaining bend gets the largest radius its
+    neighbours leave room for.
+
+    It may never cost anything: a change is kept only if it clears every
+    other net by CLEAR, clears the labels, and still touches all the copper
+    of its own net that the old path touched.  verify() then checks the
+    finished shapes from scratch."""
+    solid = []
+    for p in pads:
+        solid.append(dict(k="rect", hw=0.0, net=p["net"],
+                          L=(set(ALL_COPPER) if p["layer"] == MULTI
+                             else {p["layer"]}),
+                          g=(p["x"] - p["w"] / 2, p["y"] - p["h"] / 2,
+                             p["x"] + p["w"] / 2, p["y"] + p["h"] / 2)))
+    for x, y, name in VIAS:
+        solid.append(dict(k="pt", hw=VIA_PAD / 2, L=set(ALL_COPPER),
+                          g=(x, y), net=name))
+    for hx, hy in MOUNT_HOLES:
+        solid.append(dict(k="pt", hw=MOUNT_R, L=set(ALL_COPPER),
+                          g=(hx, hy), net="#hole"))
+    for b in [text_bbox(sh) for sh in shapes] + ART_KEEP:
+        if b is not None:
+            solid.append(dict(k="rect", hw=0.0, L={TOP}, g=b[:4],
+                              net="#print"))
+
+    def segs(layer, pts, name):
+        return [dict(k="seg", hw=net_width(name) / 2, L={layer}, g=(a, b),
+                     net=name) for a, b in zip(pts, pts[1:])]
+
+    lines = [segs(*r) for r in ROUTED]
+    before = after = arcs = 0
+    for n, (layer, pts, name) in enumerate(ROUTED):
+        raw = raw_corners(pts)
+        if len(raw) < 3:
+            continue
+        others = [f for f in solid if layer in f["L"]]
+        for m, more in enumerate(lines):
+            if m != n and ROUTED[m][0] == layer:
+                others += more
+        x0, x1 = min(p[0] for p in raw) - 4, max(p[0] for p in raw) + 4
+        y0, y1 = min(p[1] for p in raw) - 4, max(p[1] for p in raw) + 4
+        near = []
+        for f in others:
+            b, hw = _feature_bbox(f), f["hw"]
+            b = (b[0] - hw, b[1] - hw, b[2] + hw, b[3] + hw)
+            if b[0] < x1 and b[2] > x0 and b[1] < y1 and b[3] > y0:
+                near.append((f, b))
+        now = segs(layer, pts, name)
+        mine = [(f, max(-0.4, d) + 1e-9) for f, d in
+                ((f, min(gap(s, f) for s in now)) for f, _b in near
+                 if f["net"] == name) if d <= 1e-9]
+        theirs = [(f, b) for f, b in near if f["net"] != name]
+        reach = net_width(name) / 2 + CLEAR
+
+        def clears(new):
+            for s in segs(layer, new, name):
+                (ax, ay), (bx, by) = s["g"]
+                lo_x, hi_x = min(ax, bx) - reach, max(ax, bx) + reach
+                lo_y, hi_y = min(ay, by) - reach, max(ay, by) + reach
+                for f, b in theirs:
+                    if (b[0] < hi_x and b[2] > lo_x and b[1] < hi_y
+                            and b[3] > lo_y):
+                        need = 0.05 if f["net"] == "#print" else CLEAR + 1e-6
+                        if gap(s, f) < need:
+                            return False
+            return True
+
+        def joined(new):
+            new = segs(layer, new, name)
+            return all(min(gap(s, f) for s in new) <= d for f, d in mine)
+
+        # -- straighten: from each point, jump as far ahead as will fit
+        def shortcut(points):
+            i, out = 0, [points[0]]
+            while i < len(points) - 1:
+                for j in range(len(points) - 1, i + 1, -1):
+                    way = next((w for w in octilinear(points[i], points[j])
+                                if clears(w) and joined(
+                                    out[:-1] + w + points[j + 1:])), None)
+                    if way:
+                        break
+                else:
+                    j, way = i + 1, points[i:i + 2]
+                out += way[1:]
+                i = j
+            return [p for k, p in enumerate(out)
+                    if k in (0, len(out) - 1) or bend(out, k) > 1e-6]
+
+        best = [p for k, p in enumerate(raw)
+                if k in (0, len(raw) - 1) or bend(raw, k) > 1e-6]
+        for _pass in range(3):
+            new = shortcut(best)
+            if len(new) >= len(best):
+                break
+            best = new
+        if not (clears(best) and joined(best)):
+            continue
+        before += len(raw) - 2
+        after += len(best) - 2
+
+        # -- round
+        radius = [0.0] * len(best)
+        used = 0.0                    # of the run arriving at this bend
+        for i in range(1, len(best) - 1):
+            t = math.tan(bend(best, i) / 2)
+            ahead = math.dist(best[i], best[i + 1])
+            room = min(math.dist(best[i - 1], best[i]) - used,
+                       ahead / (1 if i == len(best) - 2 else 2))
+            used = 0.0
+            for r in FILLETS:
+                if r * t > room:
+                    continue
+                radius[i] = r
+                part = fillet(best[i - 1:i + 2], [0, r, 0])
+                if clears(part) and joined(fillet(best, radius)):
+                    used = r * t
+                    arcs += 1
+                    break
+                radius[i] = 0.0
+        ROUTED[n] = (layer, fillet(best, radius), name)
+        lines[n] = segs(*ROUTED[n])
+    REPORT.append("traces straightened from %d bends to %d, %d of them arcs"
+                  % (before, after, arcs))
+
+
+if os.environ.get("ROUND", "1") != "0":
+    tidy_traces()
 build_features()
-
-
 
 
 def verify():
     problems = []
+    # -- nothing but the ground pour may show through the bare-copper lines
+    for layer, pts, name in ROUTED:
+        for box in ART_KEEP:
+            if layer == TOP and name != "GND" and any(
+                    d_seg_rect(a, b, box) < net_width(name) / 2
+                    for a, b in zip(pts, pts[1:])):
+                problems.append("%s runs under the gold artwork" % name)
+                break
+    for x, y, name in VIAS:
+        if any(d_pt_rect(x, y, box) < VIA_PAD / 2 for box in ART_KEEP):
+            problems.append("a via (%s) sits in the gold artwork" % name)
+    # -- printed lines must not cross a pad: the fab would cut them there
+    for sh in shapes[ART_FROM:ART_TO]:
+        f = sh.split("~")
+        if f[0] != "TRACK" or f[2] != str(TOPSILK):
+            continue
+        cs = [float(v) for v in f[4].split()]
+        line = list(zip(cs[0::2], cs[1::2]))
+        for pd in pads:
+            box = (pd["x"] - pd["w"] / 2, pd["y"] - pd["h"] / 2,
+                   pd["x"] + pd["w"] / 2, pd["y"] + pd["h"] / 2)
+            if any(d_seg_rect(a, b, box) < float(f[1]) / 2
+                   for a, b in zip(line, line[1:])):
+                problems.append("artwork crosses pad %s.%s"
+                                % (pd["ref"], pd["num"]))
     # -- clearance: every pair of features on a shared layer, different nets
     for i, j in _clearance_pairs():
         f, g = FEATURES[i], FEATURES[j]
@@ -4718,6 +5057,10 @@ def preview():
                  'stroke-opacity="0.95" stroke-linecap="round" stroke-linejoin="round"/>'
                  % (" ".join("%g,%g" % p for p in pts),
                     LAYER_COLOUR.get(layer, "#3a6fd9"), net_width(name)))
+    for pts in GOLD:
+        o.append('<polyline points="%s" fill="none" stroke="#e8c069" '
+                 'stroke-width="%g"/>'
+                 % (" ".join("%g,%g" % p for p in pts), GOLD_W))
     for p in pads:
         o.append('<rect x="%g" y="%g" width="%g" height="%g" fill="#e8c069" rx="0.3"/>'
                  % (p["x"] - p["w"] / 2, p["y"] - p["h"] / 2, p["w"], p["h"]))
@@ -4741,6 +5084,76 @@ def preview():
     return "\n".join(o)
 
 
+def preview_finish():
+    """The bare board from above as it should look when made: matte black
+    mask, white print, gold-plated copper.  Only the top layer shows, and
+    under black mask its traces are a faint relief - which is why the
+    drawing above stays the one to check wiring with."""
+    mask, relief, bare = "#17181b", "#24262b", "#dcae52"
+    o = ['<svg xmlns="http://www.w3.org/2000/svg" width="%g" height="%g" '
+         'viewBox="-10 -10 %g %g">' % (BW * 4, BH * 4, BW + 20, BH + 20),
+         '<rect x="-10" y="-10" width="%g" height="%g" fill="#d8d9dc"/>'
+         % (BW + 20, BH + 20),
+         '<rect width="%g" height="%g" fill="%s"/>' % (BW, BH, mask),
+         '<rect x="2" y="2" width="%g" height="%g" fill="%s"/>'
+         % (BW - 4, BH - 4, relief)]
+
+    def line(pts, colour, w):
+        o.append('<polyline points="%s" fill="none" stroke="%s" '
+                 'stroke-width="%g" stroke-linecap="round" '
+                 'stroke-linejoin="round"/>'
+                 % (" ".join("%g,%g" % p for p in pts), colour, w))
+
+    def box(p, grow, colour):
+        o.append('<rect x="%g" y="%g" width="%g" height="%g" fill="%s" '
+                 'rx="0.4"/>' % (p["x"] - p["w"] / 2 - grow,
+                                 p["y"] - p["h"] / 2 - grow,
+                                 p["w"] + 2 * grow, p["h"] + 2 * grow, colour))
+
+    def dot(x, y, radius, colour):
+        o.append('<circle cx="%g" cy="%g" r="%g" fill="%s"/>'
+                 % (x, y, radius, colour))
+
+    # The gap the pour leaves round everything that is not ground, then the
+    # copper itself.
+    top = [(pts, name) for layer, pts, name in ROUTED if layer == TOP]
+    for pts, name in top:
+        if name != "GND":
+            line(pts, mask, net_width(name) + 2 * POUR_CLEAR)
+    for x, y, name in VIAS:
+        if name != "GND":
+            dot(x, y, VIA_PAD / 2 + POUR_CLEAR, mask)
+    for p in pads:
+        box(p, POUR_CLEAR, mask)
+    for pts, name in top:
+        line(pts, relief, net_width(name))
+    for x, y, _name in VIAS:
+        dot(x, y, VIA_PAD / 2, relief)
+        dot(x, y, VIA_DRILL / 2, "#101113")
+    for pts in GOLD:
+        line(pts, bare, GOLD_W)
+    for p in pads:
+        box(p, 0, bare)
+        if p["layer"] == MULTI:
+            dot(p["x"], p["y"], min(p["w"], p["h"]) * 0.28, "#d8d9dc")
+    for sh in shapes:
+        f = sh.split("~")
+        if f[0] == "TRACK" and f[2] == str(TOPSILK):
+            cs = [float(v) for v in f[4].split()]
+            line(list(zip(cs[0::2], cs[1::2])), "#f4f4f1", float(f[1]))
+        elif f[0] == "TEXT":
+            o.append('<text x="%s" y="%s" font-family="DejaVu Sans" '
+                     'font-size="%s" fill="#f4f4f1">%s</text>'
+                     % (f[2], f[3], f[9], f[10]))
+        elif f[0] == "HOLE":
+            dot(float(f[1]), float(f[2]), float(f[3]) / 2, "#d8d9dc")
+    o.append("</svg>")
+    return "\n".join(o)
+
+
+finish = preview_finish()
+with open(os.path.join(pcbdir, SLUG + "-finish.svg"), "w") as f:
+    f.write(finish)
 svg = preview()
 with open(os.path.join(pcbdir, SLUG + "-pcb.svg"), "w") as f:
     f.write(svg)
@@ -4754,6 +5167,9 @@ try:
     import cairosvg
     cairosvg.svg2png(bytestring=svg.encode(),
                      write_to=os.path.join(pcbdir, SLUG + "-pcb.png"),
+                     output_width=int(BW * 4), output_height=int(BH * 4))
+    cairosvg.svg2png(bytestring=finish.encode(),
+                     write_to=os.path.join(pcbdir, SLUG + "-finish.png"),
                      output_width=int(BW * 4), output_height=int(BH * 4))
 except Exception as exc:
     _PNG_OK = False

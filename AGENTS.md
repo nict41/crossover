@@ -74,8 +74,8 @@ most valuable line in the repo, and the reason nobody has to try it twice.
 This decides whether you can work in parallel with anyone else.
 
 The committed placement is an input, `tools/placement.json`. A change to the
-netlist that keeps the same parts only needs a re-route, and
-`tools/refine_board.py` if that leaves problems. Try that first.
+netlist that keeps the same parts only needs a re-route. If that
+leaves problems, re-run `tools/arrange_board.py` with another `FIRST` seed.
 
 Anything that changes **the list of parts, footprint geometry, the panel
 or rear rows, `MOUNT_*` or `EDGE*`** can invalidate the
@@ -101,7 +101,7 @@ python3 tools/gen_pcb_smd.py       # the board: places, routes, verifies
 python3 tools/gen_spice.py         # the simulation deck
 python3 tools/run_sim.py           # circuit verification suite (needs ngspice)
 python3 tools/validate_fab.py      # EasyEDA import + JLCPCB limits + docs
-python3 tools/refine_board.py --minutes 30   # tidy the committed placement
+python3 tools/arrange_board.py     # lay the parts out on the grid, then re-route
 python3 tools/find_board.py --seeds 1-24 --jobs 4    # search for a new board
 ```
 

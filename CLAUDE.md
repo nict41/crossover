@@ -26,7 +26,7 @@ python3 tools/gen_kicad_pcb.py    # KiCad routing seed: placed, never wired
 python3 tools/gen_pcb_smd.py      # SMD board, routed + verified (needs numpy)
 python3 tools/gen_range_diagram.py
 python3 tools/validate_fab.py --online   # EasyEDA import + JLCPCB limits
-python3 tools/refine_board.py --minutes 30   # tidy the committed placement
+python3 tools/arrange_board.py     # lay the parts out on the grid, then re-route
 python3 tools/find_board.py --seeds 1-24 --route-seeds 0-7   # search for a clean board
 ```
 
@@ -1225,9 +1225,9 @@ job: run it with a timeout and don't poll it in a tight loop.
 
 ### Current board: 4 layers, 149.6 x 63.5 mm, two pinned rows, verifies CLEAN
 
-Placement and route order pinned by `tools/placement.json` (the old `SEED=17`
-placement, tidied by `tools/refine_board.py`), 86 footprints, 242 pads,
-204 tracks, 128 vias, 2355 mm of signal copper, 55% utilised. Setting `SEED`
+Placement and route order pinned by `tools/placement.json` (a grid
+laid out by `tools/arrange_board.py`), 86 footprints, 242 pads,
+184 tracks, 114 vias, 1992 mm of signal copper, 59% utilised. Setting `SEED`
 still anneals from scratch and ignores the pin. `verify()` passes every check and `validate_fab.py` passes
 offline, including the LCSC stock query.
 
@@ -1628,7 +1628,7 @@ numpy with plain Python in the placer (numpy is still ~3x faster at n=49).
   *worse* above their committed values (see docs/pcb-notes-smd.md). The
   anneal optimises a surrogate; fitting it harder fits the router less.
 * **The bypass caps were 37-63 mm from their op-amp supply pins; they are
-  now 3.1-9.7 mm** (`BYPASS_NEAR`, on). It was switched off for one round
+  now 3.2-4.2 mm** (`BYPASS_NEAR`, on). It was switched off for one round
   because with it on nothing routed across 208 seed/route-order
   combinations - a budget problem disguised as an engineering one, since
   each attempt then cost ~30 s. Compiling the anneal took a trial to

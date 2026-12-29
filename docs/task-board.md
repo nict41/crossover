@@ -79,9 +79,9 @@ mechanical drawing. See the top of this file's companion discussion in
 
 ### [serial] Layout — one at a time, claim first
 
-The committed board is now pinned by `tools/placement.json`. To tidy it, run
-`tools/refine_board.py`; to replace it, run `find_board.py` and write the
-winner's poses there.
+The committed board is pinned by `tools/placement.json`, which
+`tools/arrange_board.py` writes. Change the arrangement there. Do not run
+`refine_board.py` on it: that moves single parts off the grid.
 
 * **Lengthen the power-up mute.** A J112 at the easy end of its spread releases
   after 0.06 s, which may be sooner than the supply settles.
@@ -123,7 +123,7 @@ winner's poses there.
   room makes it stop being smaller. Note also that the expansion cap is a
   bad ranker for ROUTE ORDERS (`RS12` scores 11 capped, 2 uncapped) even
   though it is the best ranker across seeds — sweep orders uncapped.
-* **Reduce the largest empty rectangle** (29 × 32 mm at present, 55 %
+* **Reduce the largest empty rectangle** (36 × 19 mm at present, 59 %
   utilisation). Note that `W_FILL` has been measured **twice** and rejected
   both times — read the entry in `CLAUDE.md` before attempting anything
   that prices area.

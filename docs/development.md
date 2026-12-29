@@ -75,6 +75,7 @@ tools/       gen_schematic.py     — generates the schematics
              gen_range_diagram.py — generates the range diagram
              validate_fab.py      — EasyEDA import + JLCPCB limit checks
              placement.json       — INPUT: where every part sits, and the net order
+             arrange_board.py     — writes it: the grid layout the board uses
              refine_board.py      — tidies that placement, judged by the router
              find_board.py        — searches seeds/route orders for a new board
              gen_spice.py         — SPICE deck, from the same netlist as the board
