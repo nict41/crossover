@@ -55,7 +55,7 @@ J2 -> VR6 -> C0/R1/U1A -> filter 1 -+-> HIGH_PRE -> VR3 -> R31 -+-> U3A -> R25 -
 `VR6` sits **before** the buffer, not after it, so the master control also
 sets how hard the filter is driven — turn it down and the whole chain gets
 quieter and cleaner together. `R1` at 47 kΩ is high enough not to load a
-typical source; it was 10 kΩ until this round.
+typical source.
 
 ### Crossover filter 1 — the HIGH / MID split
 
@@ -136,8 +136,8 @@ it will oscillate into the three sections sharing its supply pins.
 | `R31`, `R32`, `R33` | 10 kΩ | Series resistor the JFET shunts against |
 | `R34`, `R35`, `R36` | 1 MΩ | Gate pulldown to −15 V — this is what **un**mutes |
 | `D1`, `D2`, `D3` | 1N4148W | Steering, so one button pulls only its own gate |
-| `R40`, `C16` | 1 MΩ, 10 µF | Soft-start RC on `MUTE_SS`, ≈ 2 s |
-| `D4` | 1N4148W | Fast re-mute when the −15 V rail collapses |
+| `R40`, `C16` | 1 MΩ, 10 µF | Soft-start RC on `MUTE_SS`, 2.5 s time constant |
+| `D4` | 1N4148W | Re-mutes as the −15 V rail collapses, but late (see below) |
 | `R37`, `R38`, `R39` | 2.2 kΩ | Panel LED current, one per band |
 | `SW1`, `SW2`, `SW3` | PS-22E05 | The mute buttons themselves, on the board in the panel row |
 | `J6` | 4-pin header | Optional LED loom: `LD1`–`LD3` + GND |
@@ -165,8 +165,7 @@ holds it off past anything the rails can produce. See
 [`design-review.md`](design-review.md) §8 for the measured numbers.
 
 `D4` works the other way on the way down: as −15 V collapses it drags
-`MUTE_SS` up with it. **This is not a fast re-mute**, and this file used to
-claim it was. The gate is referenced to the rail, so the mute can only
+`MUTE_SS` up with it. **This is not a fast re-mute.** The gate is referenced to the rail, so the mute can only
 engage once the rail has fallen far enough to turn the JFET on — measured,
 that is with 74–98 % of the rail already gone. The power-up mute is the one
 that protects tweeters, and it works; on the way down the output coupling
@@ -305,7 +304,7 @@ board hard to route, and they are on by default.
 Leave `SW1`–`SW3` off the board and every band plays: each `MG` line then
 has only its 1 MΩ pulldown and its steering diode on it, so the gates sit
 at −15 V once the soft start has finished. The power-up mute and the
-fast re-mute on power-down both still work — `R40`, `C16` and `D1`–`D4` are
+late re-mute on power-down both still work — `R40`, `C16` and `D1`–`D4` are
 all on the board and none of them needs the buttons.
 
 ### Power and decoupling

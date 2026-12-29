@@ -49,7 +49,8 @@ Only the SMD variant has the volume controls, buffered outputs and muting.
 
 [Opening the design](docs/importing.md) covers the schematics, KiCad and
 everything else to check. When you are ready to order, follow
-[Building the board](docs/building.md).
+[Building the board](docs/building.md), then
+[Assembly and first test](docs/first-test.md) once the boards arrive.
 
 ## Using it
 
@@ -64,6 +65,7 @@ apart restores it. See
 |---|---|
 | [Opening the design](docs/importing.md) | EasyEDA and KiCad, and what to check after importing |
 | [Building the board](docs/building.md) | The board, ordering, parts to solder yourself, known limitations |
+| [Assembly and first test](docs/first-test.md) | Soldering order, first power-up and measuring the crossover points |
 | [Parts](docs/parts.md) | Bill of materials |
 | [Panel drilling](docs/panel-drilling.md) | Hole positions for the front panel |
 | [Circuit summary](docs/circuit-summary.md) | Stages, tuning ranges and the parts added to the original |

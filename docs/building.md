@@ -6,12 +6,19 @@ you order anything.
 
 ## The board
 
-`pcb/esp-p148-3way-crossover-retuned-quad-smd-pcb.json` — **149.6 ×
-63.5 mm**, **four layers**, **fully routed**, nine front-panel controls on
-the board (a frequency pot and a volume trim per band, a master volume, and
-a mute button per band), trace width matched to purpose (12 mil signal,
-16 mil power/ground), 45° chamfered corners, every SMD part a real LCSC
-line item.
+The file is `pcb/esp-p148-3way-crossover-retuned-quad-smd-pcb.json`.
+
+| | |
+|---|---|
+| Size | 149.6 × 63.5 mm |
+| Layers | Four |
+| Footprints | 86: JLCPCB fits 69, and you solder the other 17 |
+| Traces | 12 mil for signals, 16 mil for power and ground |
+| Front edge, left to right | MASTER, LOW mute, LOW volume, MID/LOW frequency, MID mute, MID volume, HIGH/MID frequency, HIGH mute, HIGH volume |
+| Rear edge, left to right | Line input, LOW, MID, HIGH, power |
+
+The controls and connectors are on the board itself, so there are no pots or
+switches to wire up.
 
 The stackup is L1 signal / **L2 solid GND plane** / L3 signal / L4 signal.
 Two layers could not route this board once the three panel mute buttons
@@ -32,8 +39,7 @@ Beyond the filter itself it carries buffered outputs with build-out
 resistors, DC blocking and bleeders, a 47 kΩ line input, bulk and per-IC
 supply decoupling, and **per-output muting with power-up soft start** — a
 JFET shunting each buffer input, steering diodes so one button mutes one
-band, and an RC that holds everything muted until the rails settle and
-re-mutes fast when they collapse. The three mute buttons are **on the
+band, and an RC that holds everything muted until the rails settle. The three mute buttons are **on the
 board**, in the panel row beside the volume trims - right-angle push-lock
 DPDTs, so their plungers come out of the board edge alongside the pot
 shafts. `J6` carries only the optional panel LEDs, which light when a band
@@ -49,13 +55,9 @@ verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
 ```
 
-On the rear edge, left to right: **line input, LOW, MID, HIGH, power** —
-the three outputs adjacent and in the same order as the front panel, with
-the power block at the far end from the input so the two looms never run
-together. On the front edge, left to right: MASTER,
-**LOW mute**, LOW volume, MID/LOW frequency, **MID mute**, MID volume,
-HIGH/MID frequency, **HIGH mute**, HIGH volume — nine controls, each mute
-button beside the volume trim it mutes. The board lies **flat in the
+The three outputs are in the same order as the front panel, and the power block
+is at the far end from the input so the two sets of wires never run together.
+Each mute button is beside the volume trim it mutes. The board lies **flat in the
 enclosure, perpendicular to the front panel**, with right-angle pots and
 right-angle switches on the front edge and their shafts and plungers
 through the panel — the way a small amplifier board is usually arranged.
@@ -94,13 +96,12 @@ them are edge or panel hardware:
 * `J6` — the optional panel-LED header
 * `TP1`, `TP2` — the two test points
 
-There is no off-board pot or switch wiring any more: every control is an
-edge-mount part on the board itself.
-
 ## Ordering
 
 The steps are in [Ordering](pcb-notes-smd.md#ordering). Rebuild the copper areas
 first: see [What to check once it is open](importing.md#what-to-check-once-it-is-open).
+
+When the boards arrive, follow [Assembly and first test](first-test.md).
 
 ## Getting the most out of it
 
@@ -157,7 +158,9 @@ verified layout; see the next list for its limitations.
 * **VR3–VR6 are single-gang audio-taper pots** — three band trims and a
   master. They are passive attenuators, not part of any filter.
 * **Footprints are placeholders** in the schematics. Assign real ones from the
-  EasyEDA/LCSC library for your parts (axial vs. 0805, pot body, etc.).
+  EasyEDA/LCSC library for your parts (axial vs. 0805, pot body, etc.). The
+  package names in `bom/bom*.csv` come from the schematics too, so for the board
+  go by [`parts.md`](parts.md): its terminal blocks are 3.5 mm pitch, not 5.08 mm.
 * One deliberate wire crossing per filter, where the low-pass feedback rail
   crosses the high-pass rail. Crossings without a junction dot do not connect.
 
