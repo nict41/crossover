@@ -29,14 +29,18 @@ anywhere near an amplifier.
 
 ## Before you order
 
-Two things about the mute buttons could not be settled from the datasheet. Test
-one button with a meter before you order boards:
+Two things about the mute buttons could not be settled from the datasheet, and
+the pots are worth a check too. Test one of each with a meter before you order
+boards:
 
 1. **Which contacts close when it latches in.** The board assumes the middle pin
    of each row joins the pin furthest from the plunger. If yours joins the nearer
    one, the board needs [one setting changed](circuit-notes.md#the-mute-buttons).
 2. **That the metal frame is isolated** from all six contacts. The board connects
    the frame to ground.
+3. **Which way the pot turns.** Hold it with the shaft towards you and the pins
+   down. Turned fully anticlockwise, the middle pin should read close to 0 Ω to the
+   left-hand pin.
 
 ## Solder the through-hole parts
 
@@ -108,6 +112,9 @@ knob to its highest.
 The loudest output should be within about 2 dB of the input level. MID is always a little
 quieter than the other two, which is
 [normal](circuit-notes.md#setting-it-up-the-mid-band-is-always-the-quiet-one).
+
+Turn each knob through its travel. Clockwise should always mean louder, or a higher
+crossover frequency.
 
 Then check the muting:
 

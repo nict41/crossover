@@ -277,11 +277,11 @@ LCSC = {                              # verified live against the JLCPCB API
     # above: 1004 = 1M, 2201 = 2.2k.
     "1M":      ("C17514", "0805", "extended", 2205500),
     "2.2k":    ("C17520", "0805", "extended", 3197400),
-    # 1N4148W: the usual ST part (C81598) reads ZERO stock, so this is a
-    # second-source one that is actually orderable.  Only 6k on the reel
-    # against 4 per board - fine for a personal build, worth re-checking
-    # before a batch, and validate_fab --online prints the live figure.
-    "1N4148W": ("C22374707", "SOD-123", "extended", 6100),
+    # 1N4148W: the usual ST part.  It once read zero stock and a second
+    # source (C22374707) stood in; by 2026-12-29 that one was at zero and
+    # this one was back.  Same SOD-123 package and pin numbering, so the
+    # two swap freely - C2099 (JSCJ) is the next one to try.
+    "1N4148W": ("C81598", "SOD-123", "extended", 1173100),
     # J112, not J111 - and the difference is the whole mute design.
     # Both are the same family in the same SOT-23 with the same pinout, so
     # this costs no layout change at all.  They differ in how hard they are
@@ -599,11 +599,16 @@ def fp_sod123(ref, x, y, net_of, value):
 def fp_sot23(ref, x, y, net_of, value):
     """Three-terminal small-signal transistor.  Pins 1 and 2 share one
     side, pin 3 sits alone opposite - the JFET symbol's drain, source and
-    gate in that order."""
+    gate in that order.
+
+    Seen from above with pin 3 towards you, pin 1 is on the RIGHT.  It was
+    drawn on the left, a mirror image of the real package, until it was
+    compared with LCSC's own footprint for C258195.  A J112's drain and
+    source are interchangeable, so that board would have worked - by luck."""
     _m = fp_begin()
     pw, ph, row, sep = 3.9, 5.5, 5.1, 3.7
-    pad_rect(ref, 1, x - sep, y - row, net_of(ref, 1), pw, ph)
-    pad_rect(ref, 2, x + sep, y - row, net_of(ref, 2), pw, ph)
+    pad_rect(ref, 1, x + sep, y - row, net_of(ref, 1), pw, ph)
+    pad_rect(ref, 2, x - sep, y - row, net_of(ref, 2), pw, ph)
     pad_rect(ref, 3, x, y + row, net_of(ref, 3), pw, ph)
     silk_rect(x - 5.7, y - 2.6, x + 5.7, y + 2.6)
     # Hand-placing this put 'Q1' straight on top of pad Q1.1 - five of the
@@ -756,7 +761,8 @@ def fp_term(ref, x, y, net_of, n=2, names=None):
         silk_rect(x0 + i * 14.0 - 4, y - 14, x0 + i * 14.0 + 4, y - 8)
     # Behind the block, away from the wire entry, so the designator is
     # still readable with wires landed in it.
-    silk_ref_beside((x0 - 7, y - 16, x1 + 7, y + 10), ref, LABEL_SIZE, (0, 1))
+    silk_ref_beside((x0 - 7, y - 16, x1 + 7, y + 16.5), ref, LABEL_SIZE,
+                    (0, 1))
     fp_end(ref, _m, x, y)
     part_record(ref, "TB-%dP-3.5" % n, x, y, False, "TB-%dP-3.5" % n)
 
@@ -1613,6 +1619,9 @@ def _place_key():
                    os.environ.get("SUPPLY"), BYPASS_NEAR, MUTE_NEAR,
                    sorted(PLANE_NETS),
                    os.environ.get("PLACER"))).encode())
+    # The pinned poses replace the anneal, and the learned route order is
+    # filed under this key too.
+    h.update(repr(sorted((_PIN or {}).items())).encode())
     return h.hexdigest()[:32]
 
 
@@ -1704,7 +1713,30 @@ def run_placement(rng_seed):
 PLACER.seed()
 PLACER.full_cost(WEIGHTS)
 BEFORE = float(PLACER.net_hpwl.sum())
-_HIT = _cached_pose()
+
+
+def _pinned_pose():
+    """The committed placement, read from tools/placement.json.
+
+    The anneal is chaotic: renaming the two ends of a pot moved every part
+    on the board and turned a clean layout into one with an unrouted net,
+    and 59 fresh seeds found nothing as good.  A correction to the circuit
+    should not cost the layout, so the poses are an INPUT now and a bare run
+    only routes.  Naming a SEED asks for a new placement, which is what
+    find_board.py does; to keep one it finds, write its poses here."""
+    if "SEED" in os.environ or not os.path.exists(PINNED):
+        return None
+    pose = {k: tuple(v) for k, v in json.load(open(PINNED))["pose"].items()}
+    if set(pose) != set(ROTS):
+        raise SystemExit("tools/placement.json does not place this board's "
+                         "parts: %s" % sorted(set(pose) ^ set(ROTS)))
+    return pose
+
+
+PINNED = os.environ.get("PLACEMENT", os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "placement.json"))
+_PIN = _pinned_pose()
+_HIT = (_PIN, 0.0, 0.0) if _PIN else _cached_pose()
 
 # The anneal lands in a different local minimum from each start, and the
 # spread between them is worth more than the same time spent on a longer
@@ -1732,7 +1764,8 @@ for _try in range(0 if _HIT else RESTARTS):
         _best = (_cost, PLACER.snapshot(), float(PLACER.net_hpwl.sum()))
 if _HIT:
     POSE, BEFORE, AFTER = _HIT
-    print("  placement: reusing the cached layout for these inputs")
+    print("  placement: %s" % ("pinned by tools/placement.json" if _PIN else
+                               "reusing the cached layout for these inputs"))
 else:
     PLACER.restore(_best[1])
     PLACER.full_cost(WEIGHTS)
@@ -2615,7 +2648,9 @@ def path_clearance_ok(net, via_pts, polys):
 # Worth having because the measured clean rate over placements alone is only
 # a couple of percent - the same layout often routes cleanly under one order
 # and not another, and searching that is far cheaper than searching seeds.
-_ROUTE_SEED = int(os.environ.get("ROUTE_SEED", 0))
+# The route seed and net order that go with a pinned placement are pinned too.
+_ROUTE_PIN = json.load(open(PINNED)) if _PIN else {}
+_ROUTE_SEED = int(os.environ.get("ROUTE_SEED", _ROUTE_PIN.get("route_seed", 0)))
 _ORDER_JITTER = {}
 if _ROUTE_SEED:
     import random as _r
@@ -3836,7 +3871,12 @@ def load_route_order():
     order is a pure function of the placement and the route seed, so it
     caches on the same key.  A cached order that turns out not to work is
     harmless: it is only a starting point, and the loop carries on from
-    there."""
+    there.
+
+    A pinned placement brings its own order, so a clean checkout builds the
+    committed board without a cache to help it."""
+    if "ROUTE_SEED" not in os.environ and _ROUTE_PIN.get("order"):
+        return [n for n in _ROUTE_PIN["order"] if n in netdoc["nets"]]
     if os.environ.get("NO_PLACE_CACHE"):
         return []
     try:
@@ -4333,9 +4373,18 @@ if not _pour_ok:
 # are for a size that is about to be thrown away - worse, each sweep run
 # would overwrite the real board's committed output files with a candidate
 # that may not even verify.
+def copper_report():
+    """How much wire the board spends.  tools/refine_board.py optimises it."""
+    mm = sum(math.dist(a, b) for _l, pts, net in ROUTED if net != "GND"
+             for a, b in zip(pts, pts[1:])) * 0.254
+    return "routing: %.0f mm of signal copper" % mm
+
+
 if os.environ.get("SWEEP"):
     print("board %.1f x %.1f mm | %d footprints | %d pads | %d tracks | %d vias"
           % (BW * 0.254, BH * 0.254, len(FP_SPANS), len(pads), len(ROUTED), len(VIAS)))
+    print(copper_report())
+    print("order: %s" % json.dumps(list(ROUTE_PRIORITY)))
     # Utilisation and the largest empty rectangle, same as the full path.
     # A sweep that is measuring how densely a placement packs the board
     # could not see either of them, which is exactly the number the W_FILL
@@ -4463,13 +4512,21 @@ os.makedirs(bomdir, exist_ok=True)
 with open(os.path.join(bomdir, "jlcpcb-bom-retuned-quad-smd.csv"), "w") as f:
     f.write("\n".join(lines) + "\n")
 
+# The CPL angle is measured anticlockwise from the orientation the part has
+# in JLCPCB's library, which is not the one it is drawn in here.  Both halves
+# matter: xf_rot() turns clockwise on screen (y runs down), and each package
+# starts from a different place.  The offsets come from comparing our pads
+# with LCSC's own footprints for C81598, C9376 and C258195; validate_fab.py
+# re-derives every polarised part's angle from the finished copper.  Writing
+# info["rot"] straight out had all three op-amps a quarter turn off.
+CPL_ZERO = {"SOD-123": 180, "SOIC-14": 270, "SOT-23": 90}
 cpl = ["Designator,Mid X,Mid Y,Layer,Rotation"]
 for ref, info in sorted(PARTS.items()):
     if not info["assembled"]:
         continue
     cpl.append("%s,%.4fmm,%.4fmm,top,%d"
                % (ref.split()[0], info["x"] * 0.254, (BH - info["y"]) * 0.254,
-                  info["rot"]))
+                  (CPL_ZERO.get(info["pkg"], 0) - info["rot"]) % 360))
 with open(os.path.join(bomdir, "jlcpcb-cpl-retuned-quad-smd.csv"), "w") as f:
     f.write("\n".join(cpl) + "\n")
 
@@ -4705,8 +4762,10 @@ except Exception as exc:
 
 print("board %.1f x %.1f mm | %d footprints | %d pads | %d tracks | %d vias"
       % (BW * 0.254, BH * 0.254, len(FP_SPANS), len(pads), len(ROUTED), len(VIAS)))
-print("placement: %d restarts, net half-perimeter %.0f -> %.0f mm"
-      % (RESTARTS, BEFORE / MM, AFTER / MM))
+print(copper_report())
+if not _PIN:
+    print("placement: %d restarts, net half-perimeter %.0f -> %.0f mm"
+          % (RESTARTS, BEFORE / MM, AFTER / MM))
 for r in REPORT:
     print("  note:", r)
 if FAILED:

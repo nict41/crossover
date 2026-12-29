@@ -551,3 +551,54 @@ formula gives 0.704.
 `validate_fab.py`. Note for later: that check catches a designator that does not
 exist, not one that belongs to a different part.
 **Touched the placement?** No.
+
+### 2026-12-29 — polarised parts, pot direction and assembly rotation
+**Question:** does every part that can be fitted or wired backwards go the
+right way round? Nothing checked it: connectivity is identical either way.
+**Method:** compared each electrolytic with the DC level of its nets, each pot
+with the usual pinout (pin 1 = anticlockwise end), and each CPL angle with the
+pin 1 position in LCSC's own footprint for that part number.
+**Result:** 17 problems on the committed board.
+
+| what | was |
+|---|---|
+| `C16` | + pin on `MUTE_SS`, which settles near -15 V; other pin on GND |
+| `VR1`-`VR6` | clockwise gave less level and lower frequency |
+| CPL angles | wrong for `U1`-`U3`, `Q1`-`Q3`, `C12`, `D3` |
+
+`fp_sot23` was also mirrored (pins 1 and 2 swapped). Harmless on this board,
+since those are the JFET's interchangeable drain and source.
+**Decision:** fixed in the generators. `check_orientation()` in
+`validate_fab.py` now fails the build on any of them. Not confirmed: the
+rotations in JLCPCB's own preview, and the pot pinout on a physical part.
+**Touched the placement?** Yes: `C16` turned 180 degrees and the pot nets moved.
+
+### 2026-12-29 — 1N4148W: `C22374707` -> `C81598`
+**Question:** is every BOM line in stock?
+**Result:** `C22374707` was at zero; `C81598` has 1.17 million and the same pin
+numbering. The 33 nF `C569866` is down to 693, at six per board.
+**Decision:** swapped the diode. Left the 33 nF alone.
+**Touched the placement?** No.
+
+### 2026-12-29 — tidy the placement instead of reseeding it
+**Question:** is the layout as short and tidy as it could be, and does the
+fixed circuit route?
+**Method:** 59 fresh seeds, then the old `SEED=17` placement pinned in
+`tools/placement.json` and improved by `tools/refine_board.py`, which moves or
+turns one part at a time and keeps a move only if the real router says so.
+**Result:** no fresh seed passed, and most were bigger. The pinned board did:
+
+| | before | after |
+|---|---|---|
+| signal copper | 2807 mm | 2355 mm |
+| tracks / vias | 223 / 158 | 204 / 128 |
+| board | 149.6 x 63.5 mm | the same |
+| overlapping silk labels | 5 | 0 |
+| bypass cap to supply pin | 5.6-9.5 mm | 3.1-9.7 mm |
+
+`C5`, `C6` and `C7` moved closer, `C8` and `C10` did not change, and `C9` went
+the other way, 5.6 -> 9.7 mm. The labels were cured by giving the terminal designators
+their own row.
+**Decision:** committed, with the placement pinned. The width is still set by
+the nine front-panel controls, so routing cannot narrow the board.
+**Touched the placement?** Yes.

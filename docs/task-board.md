@@ -65,8 +65,8 @@ mechanical drawing. See the top of this file's companion discussion in
 * **Silkscreen legibility against the courtyard**, not just against pads —
   a designator that lands on a neighbouring part's body is still bad.
 * **Acid-trap / acute-angle detection** on the routed copper.
-* **Assert the CPL rotations** against each footprint's pin-1 direction, so
-  a footprint edit that rotates a part is caught.
+* ~~**Assert the CPL rotations**~~ **DONE** — `check_orientation()`, with
+  capacitor polarity and knob direction. It found eight wrong angles.
 
 ### [parallel] Documentation
 
@@ -78,6 +78,13 @@ mechanical drawing. See the top of this file's companion discussion in
   without losing any measurement.
 
 ### [serial] Layout — one at a time, claim first
+
+The committed board is now pinned by `tools/placement.json`. To tidy it, run
+`tools/refine_board.py`; to replace it, run `find_board.py` and write the
+winner's poses there.
+
+* **Lengthen the power-up mute.** A J112 at the easy end of its spread releases
+  after 0.06 s, which may be sooner than the supply settles.
 
 * **Move `J6` to a board edge.** The LED loom connector currently sits
   mid-board, so the loom crosses the layout to reach the panel. It is
@@ -116,7 +123,7 @@ mechanical drawing. See the top of this file's companion discussion in
   room makes it stop being smaller. Note also that the expansion cap is a
   bad ranker for ROUTE ORDERS (`RS12` scores 11 capped, 2 uncapped) even
   though it is the best ranker across seeds — sweep orders uncapped.
-* **Reduce the largest empty rectangle** (29 × 28 mm at present, 58 %
+* **Reduce the largest empty rectangle** (29 × 32 mm at present, 55 %
   utilisation). Note that `W_FILL` has been measured **twice** and rejected
   both times — read the entry in `CLAUDE.md` before attempting anything
   that prices area.

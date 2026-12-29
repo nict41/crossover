@@ -53,7 +53,7 @@ only be confirmed by a real import:
    JLCPCB's 5 mil limit.
 4. **Look at the 3D view / photo view.** Part orientation is the usual
    failure mode for a hand-drawn footprint, and the SOIC-14's pin-1
-   rotation against JLCPCB's convention is explicitly unconfirmed (see
+   rotation has not been seen in JLCPCB's own preview yet (see
    [Known limitations](building.md#known-limitations)).
 5. **Export Gerbers, BOM and CPL from EasyEDA**, not from this repo — see
    [Ordering](pcb-notes-smd.md#ordering) for why the CPL here is reference

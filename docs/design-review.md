@@ -19,12 +19,13 @@ Ordered by **what it costs you if it happens**, not by how likely it is.
 | [8](#8-the-mute-jfet-stops-being-off-before-the-circuit-runs-out-of-headroom) | Mute JFET distorts on loud peaks | High | Fixed |
 | [9](#9-the-power-down-mute-is-late-and-was-described-as-fast) | Mute acts late at power-off | Low | **Not fixed**: switch amplifiers off first |
 | [10](#10-assembly-and-mechanical) | Assembly and mechanical checks | Varies | **For you to check** |
+| [11](#11-parts-fitted-or-wired-backwards) | Parts fitted or wired backwards | High | Fixed |
 
 ---
 
 ## 1. Bypass capacitors are 37–63 mm from the pins they decouple
 
-**Severity: high. Status: FIXED.** Now 4.2–10.0 mm, against the
+**Severity: high. Status: FIXED.** Now 3.1–9.7 mm, against the
 hand-placed through-hole board's 11 mm. Kept here because the *reason* it
 happened is the durable lesson, and because it took a 24x speedup to make
 the fix affordable.
@@ -378,11 +379,10 @@ transient the coupling caps already block the DC part of.
 
 ## 10. Assembly and mechanical
 
-* **`U1`/`U2`/`U3` pin-1 orientation is unverified against JLCPCB's
-  convention.** The SOIC-14 footprint's dimensions match the MC33079 datasheet (see
-  [`decisions.md`](decisions.md)), but its rotation in JLCPCB's assembly has not
-  been confirmed. Check pin 1 in the
-  assembly preview before paying — this is the classic way an assembled
+* **Check pin 1 of `U1`/`U2`/`U3` in JLCPCB's assembly preview before paying.**
+  The angles in this repo's CPL are derived from LCSC's own footprints, but
+  nobody has seen them in the preview yet, and a CPL exported from EasyEDA may
+  carry different ones — this is the classic way an assembled
   board comes back useless. The same goes for the polarity of `D1`–`D4`
   and the seven electrolytics.
 * **The pots have no locating-boss holes.** The pin holes match Alps' RK097
@@ -412,6 +412,25 @@ transient the coupling caps already block the DC part of.
   package, 50 000 in stock), and `validate_fab.py --online` now *fails* on
   a part it cannot find rather than printing a note under thirty lines of
   healthy stock figures.
+
+---
+
+## 11. Parts fitted or wired backwards
+
+**Severity: high. Status: FIXED.** Four separate mistakes, found in December
+2026. All of them passed every check, because the copper matched a schematic
+that was itself wrong.
+
+| What | Effect | Fix |
+|---|---|---|
+| `C16`, the soft-start capacitor, had its + end on `MUTE_SS` (about −15 V) | An electrolytic leaks when reversed, so the bands could have stayed muted or distorted | Turned round |
+| All six pots were wired from the wrong end | Clockwise turned the volume **down** and the frequency **down**, and reversed the log taper | Outer pins swapped |
+| The placement file (CPL) gave angles in our own convention, not JLCPCB's | `U1`–`U3`, `Q1`–`Q3`, `C12` and `D3` had the wrong angle in that file | Angles derived from LCSC's own footprints |
+| The SOT-23 footprint was a mirror image | None: a J112's drain and source are interchangeable | Redrawn |
+
+The simulation could not see `C16`, because an ideal capacitor has no polarity.
+`validate_fab.py` now checks all of these from the finished board, and reports
+17 problems on the one before it.
 
 ---
 

@@ -130,10 +130,12 @@ def emit(doc, pins):
     A("")
 
     # ---- potentiometers -------------------------------------------------
-    # pin 1 = one end, pin 2 = wiper, pin 3 = other end.  A pot with its
-    # wiper strapped to an end (VR1/VR2 here) is a rheostat, and emitting
-    # the second element would be a resistor from a node to itself.
-    A("* ---- potentiometers (k = rotation, 0..1) ----")
+    # pin 1 = anticlockwise end, pin 2 = wiper, pin 3 = clockwise end, so k
+    # is real CLOCKWISE rotation and a pot wired backwards sweeps backwards
+    # here too.  A pot with its wiper strapped to an end (VR1/VR2 here) is a
+    # rheostat, and emitting the strapped element would be a resistor from a
+    # node to itself.
+    A("* ---- potentiometers (k = clockwise rotation, 0..1) ----")
     for ref in sorted(pins):
         if not ref.startswith("VR"):
             continue
@@ -153,12 +155,13 @@ def emit(doc, pins):
         # summed response is worst.
         k = {"VR1": "kf1", "VR2": "kf2", "VR6": "km"}.get(
             re.sub(r"[AB]$", "", ref), "kv")
-        top, wip, bot = n(ref, "1"), n(ref, "2"), n(ref, "3")
+        ccw, wip, cw = n(ref, "1"), n(ref, "2"), n(ref, "3")
         # A tiny floor stops a rotation of exactly 0 or 1 creating a
         # zero-ohm branch, which is a voltage source in disguise.
-        A("R%s_a %s %s {max(1-%s,1e-4)*%s}" % (ref, top, wip, k, total))
-        if bot != wip:
-            A("R%s_b %s %s {max(%s,1e-4)*%s}" % (ref, wip, bot, k, total))
+        if cw != wip:
+            A("R%s_a %s %s {max(1-%s,1e-4)*%s}" % (ref, cw, wip, k, total))
+        if ccw != wip:
+            A("R%s_b %s %s {max(%s,1e-4)*%s}" % (ref, wip, ccw, k, total))
     A("")
 
     # ---- op-amp sections ------------------------------------------------

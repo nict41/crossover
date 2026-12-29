@@ -24,7 +24,7 @@ The generator routes the board and then checks it with geometry that does not
 reuse the router's own bookkeeping. On the current output:
 
 ```text
-board 149.6 x 63.5 mm | 86 footprints | 242 pads | 223 tracks | 158 vias
+board 149.6 x 63.5 mm | 86 footprints | 242 pads | 204 tracks | 128 vias
 verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
 ```
@@ -385,7 +385,9 @@ path, which is exactly what this design is otherwise careful to avoid.
    designator, footprint, part number). `bom/jlcpcb-cpl-retuned-quad-smd.csv`
    is **reference only**: a CPL's coordinates are relative to whatever origin
    the Gerbers were generated with, and only EasyEDA knows that at export time.
-   Using the wrong origin puts every part in the wrong place.
+   Using the wrong origin puts every part in the wrong place. Its **Rotation**
+   column is worth comparing, though: those angles are checked against LCSC's
+   own footprints, and EasyEDA's export of a hand-drawn footprint may not be.
 4. Upload to JLCPCB, choose assembly, and check the rendered preview before
    paying — the preview shows part orientation, which is the usual failure mode.
 
@@ -1144,7 +1146,7 @@ here that can only be confirmed by actually importing.
 
 `docs/design-review.md` works through what can go wrong in the fab and in
 use - the failure modes that pass every automated check. Its headline finding - that the supply bypass capacitors sat 37-63 mm from
-the op-amp pins they decouple - **is now fixed**: they are 4.2-10.0 mm,
+the op-amp pins they decouple - **is now fixed**: they are 3.1-9.7 mm,
 against the hand-placed through-hole board's 11 mm. The placement search
 could not see decoupling on its own (a bypass cap sits on two
 board-spanning nets, so its wirelength barely changes wherever it goes),
@@ -1195,10 +1197,10 @@ master is the wrong control architecture for preamp duty.
   virtue of position, not value — a minor tombstoning risk during reflow, not
   large enough to be worth a placement constraint on its own, but worth a
   slower reflow profile or an eye kept on them at first assembly.
-* **The custom SOIC-14 footprint's CPL rotation reference is unverified
-  against JLCPCB's own convention** for a hand-drawn footprint - check pin 1
-  orientation on U1, U2 and U3 specifically in the assembly preview before paying,
-  not just "does it look roughly right."
+* **The CPL's rotations have not been seen in JLCPCB's preview.** They are
+  derived from LCSC's own footprints and checked by `validate_fab.py`, but check
+  pin 1 on U1, U2 and U3 in the assembly preview before paying, not just "does
+  it look roughly right."
 * **No fiducials.** Not a hard blocker at this pad density and part count per
   an independent DFM review, but worth adding if a future revision has room.
 * **This has not been built.** It is verified against its own netlist and

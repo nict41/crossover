@@ -112,7 +112,7 @@
 <path d="M 1000 1700 v -26" stroke="#880000" stroke-width="1" fill="none"/>
 <text x="982" y="1668" fill="#000080" font-family="Verdana" font-size="7pt" font-weight="normal" text-anchor="end">C16</text>
 <text x="982" y="1682" fill="#000080" font-family="Verdana" font-size="7pt" font-weight="normal" text-anchor="end">10uF</text>
-<text x="990" y="1658" fill="#000080" font-family="Verdana" font-size="7pt" font-weight="normal" text-anchor="middle">+</text>
+<text x="990" y="1690" fill="#000080" font-family="Verdana" font-size="7pt" font-weight="normal" text-anchor="middle">+</text>
 <polyline points="1000 1740 1000 1730" stroke="#000000" stroke-width="1" fill="none"/>
 <polyline points="990 1740 1009 1740" stroke="#000000" stroke-width="1" fill="none"/>
 <polyline points="994 1742 1007 1742" stroke="#000000" stroke-width="1" fill="none"/>

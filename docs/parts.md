@@ -22,7 +22,7 @@ queries the live number and **fails** if a part no longer resolves.
 | 4.7k | R7, R8 | 0805 | `C17673` | **basic** | 6 989 256 |
 | 33nF | C1, C2, C3A, C3B, C4A, C4B | 1210 | `C569866` | extended | 2 001 |
 | 10uF | C0, C11-C16 | CASE-D5xL5.4 | `C2858858` | extended | 50 240 |
-| 1N4148W | D1-D4 | SOD-123 | `C22374707` | extended | 6 100 |
+| 1N4148W | D1-D4 | SOD-123 | `C81598` | extended | 1 173 100 |
 | MC33079 | U1-U3 | SOIC-14 | `C9376` | extended | 25 307 |
 | MMBFJ112 | Q1-Q3 | SOT-23 | `C258195` | extended | 18 545 |
 
