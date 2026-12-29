@@ -12,7 +12,7 @@ from its Figure 2.
 > [known limitations](docs/building.md#known-limitations) before ordering, and
 > never connect it to amplifiers and speakers untested.
 
-![The routed SMD board](pcb/esp-p148-3way-crossover-retuned-quad-smd-pcb.png)
+![The SMD board in matte black and gold](pcb/esp-p148-3way-crossover-retuned-quad-smd-finish.png)
 
 ## At a glance
 

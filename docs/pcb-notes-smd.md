@@ -24,7 +24,7 @@ The generator routes the board and then checks it with geometry that does not
 reuse the router's own bookkeeping. On the current output:
 
 ```text
-board 149.6 x 63.5 mm | 86 footprints | 242 pads | 204 tracks | 128 vias
+board 149.6 x 63.5 mm | 86 footprints | 242 pads | 184 tracks | 114 vias
 verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
 ```
@@ -1146,7 +1146,7 @@ here that can only be confirmed by actually importing.
 
 `docs/design-review.md` works through what can go wrong in the fab and in
 use - the failure modes that pass every automated check. Its headline finding - that the supply bypass capacitors sat 37-63 mm from
-the op-amp pins they decouple - **is now fixed**: they are 3.1-9.7 mm,
+the op-amp pins they decouple - **is now fixed**: they are 3.2-4.2 mm,
 against the hand-placed through-hole board's 11 mm. The placement search
 could not see decoupling on its own (a bypass cap sits on two
 board-spanning nets, so its wirelength barely changes wherever it goes),

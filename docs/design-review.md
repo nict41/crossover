@@ -25,7 +25,7 @@ Ordered by **what it costs you if it happens**, not by how likely it is.
 
 ## 1. Bypass capacitors are 37–63 mm from the pins they decouple
 
-**Severity: high. Status: FIXED.** Now 3.1–9.7 mm, against the
+**Severity: high. Status: FIXED.** Now 3.2–4.2 mm, against the
 hand-placed through-hole board's 11 mm. Kept here because the *reason* it
 happened is the durable lesson, and because it took a 24x speedup to make
 the fix affordable.

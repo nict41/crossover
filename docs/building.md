@@ -49,8 +49,13 @@ by block, is in
 
 ![SMD board](../pcb/esp-p148-3way-crossover-retuned-quad-smd-pcb.png)
 
+The same board as it should look in matte black with a gold finish. The curves at
+the top left are its own three responses, in bare plated copper.
+
+![The board in matte black and gold](../pcb/esp-p148-3way-crossover-retuned-quad-smd-finish.png)
+
 ```text
-board 149.6 x 63.5 mm | 86 footprints | 242 pads | 204 tracks | 128 vias
+board 149.6 x 63.5 mm | 86 footprints | 242 pads | 184 tracks | 114 vias
 verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
 ```
@@ -104,6 +109,11 @@ it.
 
 The steps are in [Ordering](pcb-notes-smd.md#ordering). Rebuild the copper areas
 first: see [What to check once it is open](importing.md#what-to-check-once-it-is-open).
+
+For the look in the picture above, choose **matte black** solder mask, white
+silkscreen and the **ENIG** (gold) surface finish. They usually cost more, and
+nothing in the layout depends on them. With the cheaper tin finish the response
+curves come out silver.
 
 When the boards arrive, follow [Assembly and first test](first-test.md).
 

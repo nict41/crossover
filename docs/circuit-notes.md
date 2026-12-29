@@ -327,7 +327,7 @@ Supply pins live on the `A` section of `U1` and `U2` and on `U3D`. The
 placement search is told which bypass cap belongs to which op-amp
 (`BYPASS_NEAR`) and prices the pin-to-pin distance directly, because nothing
 else in the cost model can see it — a cap on two board-spanning nets costs
-almost no wirelength wherever it is put. They are 3.1–9.7 mm from their
+almost no wirelength wherever it is put. They are 3.2–4.2 mm from their
 pins on the committed board, against 37–63 mm before that term existed.
 
 ## Stage-by-stage

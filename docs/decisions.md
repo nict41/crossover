@@ -602,3 +602,33 @@ their own row.
 **Decision:** committed, with the placement pinned. The width is still set by
 the nine front-panel controls, so routing cannot narrow the board.
 **Touched the placement?** Yes.
+
+### 2026-12-29 — a board laid out to be looked at
+**Question:** can the layout be made tidy to the eye, and what does it cost?
+**Method:** `tools/arrange_board.py` fixes the structure by hand - op-amps in one
+line, supply capacitors centred above and below each, one mute block repeated
+three times, one output block under each socket - and searches only which filter
+part goes in which grid cell. The op-amps' inverting inputs are weighted three
+times, so their wiring stays short. Nine seeds were routed; four were clean and
+203 was kept.
+**Result:** it cost nothing. The neat board is the shorter one.
+
+| | tidied `SEED=17` | grid |
+|---|---|---|
+| signal copper | 2355 mm | 1992 mm |
+| vias | 128 | 114 |
+| bypass cap to supply pin | 3.1-9.7 mm | 3.2-4.2 mm |
+| filter inverting inputs, each | 23-66 mm | 8-15 mm |
+| `HIGH_MUTE` / `MID_MUTE` / `LOW_MUTE` | 13 / 29 / 54 mm | 30 / 17 / 10 mm |
+| board | 149.6 x 63.5 mm | the same |
+
+`HIGH_MUTE` got longer because the mute blocks follow the order of the sockets.
+
+`tidy_traces()` redraws every routed trace before `verify()` runs: the router's
+one-cell staircases become level, upright and 45-degree runs (975 bends down to
+228) and 214 of those become arcs. Each change must clear other nets by `CLEAR`
+and keep touching its own.
+**Decision:** committed. `refine_board.py` stays for annealed boards; on this one
+it would pull parts off the grid. Not confirmed: how the bare-copper curves and
+the matte black finish come out of the fab.
+**Touched the placement?** Yes.
