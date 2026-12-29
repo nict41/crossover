@@ -1197,7 +1197,7 @@ master is the wrong control architecture for preamp duty.
   slower reflow profile or an eye kept on them at first assembly.
 * **The custom SOIC-14 footprint's CPL rotation reference is unverified
   against JLCPCB's own convention** for a hand-drawn footprint - check pin 1
-  orientation on U1/U2 specifically in the assembly preview before paying,
+  orientation on U1, U2 and U3 specifically in the assembly preview before paying,
   not just "does it look roughly right."
 * **No fiducials.** Not a hard blocker at this pad density and part count per
   an independent DFM review, but worth adding if a future revision has room.

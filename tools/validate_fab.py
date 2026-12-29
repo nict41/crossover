@@ -562,7 +562,8 @@ def check_lcsc(online):
 DOCS = ("README.md", "CLAUDE.md", "docs/circuit-notes.md",
         "docs/pcb-notes-smd.md", "docs/design-review.md",
         "docs/subcircuits/README.md", "docs/importing.md",
-        "docs/building.md", "docs/circuit-summary.md", "docs/development.md")
+        "docs/building.md", "docs/circuit-summary.md", "docs/development.md",
+        "docs/first-test.md")
 PART_TYPES = {"SS14", "TL074", "NE5532", "TL072", "LM4562", "MC33078"}
 DESIG = re.compile(r"`([A-Z]{1,3}\d{1,3}[A-Z]?)`")
 

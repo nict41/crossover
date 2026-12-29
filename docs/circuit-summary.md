@@ -20,7 +20,7 @@ mapping, and every part the board adds beyond the filter, is in
 | Q resistor | R3 = 12k | R13 = 12k |
 
 Q = (5.6k + Rq) / (3 × Rq): 11k2 gives exactly 0.5 (Linkwitz-Riley), 11k gives
-0.503, 12k gives 0.489, 5k04 gives Butterworth (Q = 0.707, 3 dB peak in the
+0.503, 12k gives 0.489, 5k04 gives Butterworth (Q = 0.704, 3 dB peak in the
 summed response). The stock variant keeps the published 12k; the retuned
 variant uses 11k, which is a stock value and four times closer to ideal.
 

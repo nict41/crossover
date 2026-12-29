@@ -1,0 +1,18 @@
+name: Problem with the design or docs
+description: Something is wrong in the circuit, board files, scripts or documentation
+labels: [bug]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: File or page
+      placeholder: docs/building.md
+    validations:
+      required: true
+
+  - type: textarea
+    id: what
+    attributes:
+      label: "What is wrong, and what did you expect?"
+    validations:
+      required: true

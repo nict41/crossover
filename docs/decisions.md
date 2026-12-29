@@ -537,3 +537,17 @@ the build instead of shipping. Also added `kicad/` to `check_all.py`'s
 GENERATED list: it was being classed as SOURCE, so a change there was
 never reported as drift.
 **Touched the placement?** No.
+
+### 2026-12-29 — docs disagreed about the mute and the capacitor numbers
+**Question:** do the prose documents describe the committed board?
+**Method:** read them against `docs/parts.md`, the BOM and each other.
+**Result:** `design-review.md` still named `C11`–`C13` as the output blocking
+capacitors (they are `C13`–`C15`) and `C9`/`C10` as the bulk reservoir (it is
+`C11`/`C12`). Every one of those is a real part, so `check_docs()` passed.
+Several places still called the power-down mute fast, against the 74–98 %
+figure in `design-review.md` §9. The Butterworth Q was given as 0.707 where the
+formula gives 0.704.
+**Decision:** corrected. Added `docs/first-test.md`, and added it to `DOCS` in
+`validate_fab.py`. Note for later: that check catches a designator that does not
+exist, not one that belongs to a different part.
+**Touched the placement?** No.

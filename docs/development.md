@@ -62,6 +62,7 @@ docs/        circuit-summary.md    — stages, tuning ranges, added parts
              pcb-notes-smd.md      — the board: layout, routing, verification
              design-review.md      — what could still go wrong
              panel-drilling.md     — GENERATED: front-panel hole positions
+             first-test.md         — soldering order, first power-up, measuring
              parts.md              — GENERATED: the BOM, plus what you solder
              task-board.md         — open work, and what serialises
              decisions.md          — append-only log of what was measured

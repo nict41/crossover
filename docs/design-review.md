@@ -7,6 +7,19 @@ test and still bite you.
 
 Ordered by **what it costs you if it happens**, not by how likely it is.
 
+| # | Problem | Severity | Status |
+|---|---|---|---|
+| [1](#1-bypass-capacitors-are-3763-mm-from-the-pins-they-decouple) | Bypass capacitors too far from the op-amps | High | Fixed |
+| [2](#2-turn-on-and-turn-off-thumps-go-straight-to-your-tweeters) | Turn-on and turn-off thumps | High | Fixed at turn-on; see 9 for turn-off |
+| [3](#3-a-single-op-amp-failure-puts-dc-into-your-power-amplifiers) | DC into the amplifiers if an op-amp fails | High, unlikely | Fixed |
+| [4](#4-using-this-as-a-preamp-means-three-volume-knobs-and-no-master) | No master volume | High, usability | Fixed for one channel |
+| [5](#5-no-bulk-supply-decoupling-on-the-board) | No bulk supply decoupling | Moderate | Fixed |
+| [6](#6-reverse-polarity-or-mis-wired-supply-destroys-both-op-amps) | Reversed supply destroys the op-amps | Moderate | **Not fixed**: check your wiring |
+| [7](#7-output-impedance-is-set-by-the-volume-pot-not-the-op-amp) | High output impedance | Low | Fixed |
+| [8](#8-the-mute-jfet-stops-being-off-before-the-circuit-runs-out-of-headroom) | Mute JFET distorts on loud peaks | High | Fixed |
+| [9](#9-the-power-down-mute-is-late-and-was-described-as-fast) | Mute acts late at power-off | Low | **Not fixed**: switch amplifiers off first |
+| [10](#10-assembly-and-mechanical) | Assembly and mechanical checks | Varies | **For you to check** |
+
 ---
 
 ## 1. Bypass capacitors are 37–63 mm from the pins they decouple
@@ -16,8 +29,9 @@ hand-placed through-hole board's 11 mm. Kept here because the *reason* it
 happened is the durable lesson, and because it took a 24x speedup to make
 the fix affordable.
 
-`C5`–`C8` are the 100 nF supply bypasses, one per rail per op-amp. They
-are 37, 38, 40 and 63 mm from the supply pins they belong to. A bypass
+When this was written `C5`–`C8` were the 100 nF supply bypasses, one per rail for
+each of two op-amps (there are now three, and `C5`–`C10`). They were 37, 38, 40 and
+63 mm from the supply pins they belong to. A bypass
 cap's entire job is to supply transient current through as little loop
 inductance as possible; a centimetre of trace is already about 10 nH, so
 at 60 mm the capacitor is decoupling nothing that matters. The op-amps are
@@ -52,8 +66,8 @@ expensive to run far enough.
 
 **Severity: high, for this specific application. Status: FIXED on the
 board.** Every output now has a JFET mute (`Q1`-`Q3`) with a power-up soft
-start (`R40`/`C16`, ~2 s) and a fast re-mute as the rails collapse (`D4`),
-plus 10 µF DC blocking (`C13`-`C15`) and bleeders (`R28`-`R30`). See
+start (`R40`/`C16`, a 2.5 s time constant) and a late re-mute as the rails collapse
+(`D4`, see §9), plus 10 µF DC blocking (`C13`-`C15`) and bleeders (`R28`-`R30`). See
 [`circuit-notes.md`](circuit-notes.md#muting-and-soft-start). The text
 below is what the board looked like before, and why it mattered.
 
@@ -79,7 +93,7 @@ transient edge passes straight through them — they only stop the
 capacitor is the fix for faults. Do not read §3 being fixed as this one
 being fixed.
 
-**What it deliberately does not do.** A muting relay wants a relay, a
+**Why there is no relay.** A muting relay needs a relay, a
 timing circuit, a flyback diode and a transistor per channel, and it needs
 to hold the mute until the rails are *stable*, which means sensing them.
 That is a power-supply-side function, not a filter-side one, and putting it
@@ -88,7 +102,7 @@ what its router can place. It belongs on the PSU board or as a dedicated
 module — ESP's P33 is exactly this, and any "speaker protection / soft
 start" module does the job.
 
-**If you build nothing extra:** power the crossover up *before* the
+**Whatever you fit,** power the crossover up *before* the
 amplifiers and down *after* them. A switched outlet strip enforces it; so
 does habit, until the one time it doesn't.
 
@@ -104,8 +118,7 @@ the wiper delivered a fraction of that to the amplifier input — which a
 DC-coupled power amplifier would faithfully amplify until the speaker gave
 up.
 
-`C11`–`C13` are 10 µF in series with each output, on the wiper side of the
-attenuator. Into a 10 kΩ amplifier input that puts the corner near 1.3 Hz,
+`C13`–`C15` are 10 µF in series with each output, after the output buffer. Into a 10 kΩ amplifier input that puts the corner near 1.3 Hz,
 far below anything the LOW band carries. They are on by default; set
 `OUTPUT_CAPS=0` to build without them.
 
@@ -173,12 +186,12 @@ angle.
 and then left alone. That is one knob for listening level, correct stereo
 tracking, and the band trims doing the job they are actually good at.
 
-**This cannot be fixed on this board, and that is not a cop-out.** The
+**One knob for both stereo channels still can't be done on this board.** The
 board is one channel. A master volume for a stereo pair has to be one
-dual-gang pot feeding *both* boards, so it is inherently off-board — put it
-between your source and the two `J2` inputs. Anything fitted per-board
-would be one gang per channel and would not track, which is the problem
-you started with.
+dual-gang pot feeding *both* boards, so it has to be off the board: put it
+between your source and the two `J2` inputs, and leave `VR6` turned fully up on
+each. The `VR6` on each board is a separate knob, so using those for level would not
+track.
 
 Note the taper interacts with this: the fitted pots are **audio (log)**
 taper, which is right for a control you sweep to silence and wrong for a
@@ -215,7 +228,7 @@ metre; that inductance and the ceramics alone form a high-Q resonance in
 the low hundreds of kHz, exactly where an op-amp's supply rejection has
 fallen away.
 
-`C9`/`C10` add 10 µF per rail at the connector. That is on the small
+`C11`/`C12` add 10 µF per rail at the connector. That is on the small
 side — 47–100 µF is the textbook figure — and the value was chosen to
 reuse the 10 µF part already on the board rather than add a BOM line and a
 second electrolytic footprint. It moves the resonance down by a factor of
@@ -236,7 +249,7 @@ at *both* ends; this board now holds up its end.
 **Severity: moderate. Status: not fixed, deliberately.**
 
 `J1` is a 3-way screw terminal, `+15 / GND / −15`. Swap the outer two and
-both MC33079s are reverse-biased. There is no series protection diode, no
+all three MC33079s are reverse-biased. There is no series protection diode, no
 fuse, and no keying beyond the silkscreen.
 
 `GND` in the middle is a good choice — the most likely single-wire error
@@ -340,7 +353,7 @@ Reproduce with `python3 tools/gen_spice.py && python3 tools/run_sim.py`.
 
 **Severity: low. Status: documented, not fixed — see below.**
 
-`docs/circuit-notes.md` said `D4` "re-mutes fast when the rails collapse".
+The circuit notes used to say `D4` "re-mutes fast when the rails collapse".
 Simulated, it does not: the gate is referenced to the −15 V rail, so it can
 only reach the JFET's turn-on threshold once the rail has already fallen
 that far. Rail voltage at which the mute actually engages:
@@ -372,19 +385,16 @@ transient the coupling caps already block the DC part of.
   assembly preview before paying — this is the classic way an assembled
   board comes back useless. The same goes for the polarity of `D1`–`D4`
   and the seven electrolytics.
-* **The pots have no locating-boss holes.** There is no verified dual-gang
-  mechanical drawing to place them from, and shipping a hole in the wrong
+* **The pots have no locating-boss holes.** The pin holes match Alps' RK097
+  drawing, but bosses vary from part to part, and shipping a hole in the wrong
   place is a re-order where a missing one is a hand drill. Check your parts:
   if yours have bosses, drill for them before soldering, or the pots will
   not sit flat.
 * **The controls are right-angle parts on the front edge**, so the board
   lies **flat in the enclosure, perpendicular to the panel**, with shafts
-  and plungers coming out of the board's edge and through the panel. (This
-  entry used to say the opposite — that the shafts stand perpendicular to
-  the PCB and the board mounts behind the panel — which stopped being true
-  when the controls became edge-mount parts and nothing caught it. The
+  and plungers coming out of the board's edge and through the panel. The
   hole positions are in
-  [`panel-drilling.md`](panel-drilling.md), generated from the placement.)
+  [`panel-drilling.md`](panel-drilling.md), generated from the placement.
 * **The four mounting holes are no longer at fixed corners.** They start
   3.56 mm in and move as far as they must to clear the pinned edge rows,
   so the set is not symmetric. Drill from `panel-drilling.md`, not from

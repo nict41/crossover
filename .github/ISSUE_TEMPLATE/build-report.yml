@@ -1,0 +1,42 @@
+name: Build report
+description: You built or ordered the board and want to say how it went
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Nobody has built this board yet, so any measurement helps. The steps are in [Assembly and first test](https://github.com/nict41/crossover/blob/main/docs/first-test.md).
+
+  - type: input
+    id: version
+    attributes:
+      label: Commit or date of the files you used
+    validations:
+      required: true
+
+  - type: dropdown
+    id: stage
+    attributes:
+      label: How far did you get?
+      options:
+        - Imported into EasyEDA or KiCad
+        - Ordered
+        - Assembled
+        - Powered up
+        - Measured with a signal
+        - Listened through speakers
+    validations:
+      required: true
+
+  - type: textarea
+    id: measured
+    attributes:
+      label: What did you measure?
+      description: Supply current, DC at each output, crossover points at TP1 and TP2, and whether each mute button works the right way round.
+    validations:
+      required: true
+
+  - type: textarea
+    id: parts
+    attributes:
+      label: Parts you changed
+      placeholder: Different pots, op-amps or connectors

@@ -70,10 +70,9 @@ mechanical drawing. See the top of this file's companion discussion in
 
 ### [parallel] Documentation
 
-* **A build guide.** The docs explain the design thoroughly and the
-  assembly barely: what to solder first, how to set the two frequency
-  knobs, what the test points are for, how to check it works before
-  connecting amplifiers.
+* ~~**A build guide.**~~ **DONE** — [`first-test.md`](first-test.md). It is
+  written from the design and the simulation. Replace its expected figures
+  with measured ones once a board exists.
 * **Trim `CLAUDE.md`.** It is over 1300 lines and mixes durable principles
   with narrative history. Split the principles from the war stories
   without losing any measurement.
