@@ -33,8 +33,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 GEN = os.path.join(HERE, "gen_pcb_smd.py")
 OUT = os.environ.get("OUT", os.path.join(HERE, "routes.json"))
-# 7 is the committed board.
-TRY = int(os.environ.get("TRY", 7))
+# 9 is the committed board.
+TRY = int(os.environ.get("TRY", 9))
 
 STEP = 0.5                   # grid, in units of 0.254 mm
 SPARE = 0.06                 # clearance beyond the rule, for rounding
@@ -46,6 +46,8 @@ CROWD = float(os.environ.get("CROWD", 0.35))     # per unit run this close:
 ROOM = 1.4                                       # beyond the clearance rule
 GRAIN = float(os.environ.get("GRAIN", 2.2))     # level run on an upright layer
 DIAG = float(os.environ.get("DIAG", 1.9))        # slanting run, per unit length
+UNDER = float(os.environ.get("UNDER", 2.0))      # top layer, between a part's pads
+OFF = float(os.environ.get("OFF", 1.0))          # crossing a pad off its centre lines
 PADVIA = 400.0               # a via in a solder pad steals its solder
 TEE = 3.0                    # joining a trace part way along
 # The high-impedance nodes: length matters more there than looks.
@@ -101,6 +103,7 @@ class Board:
         self.vfix = np.zeros(shape[1:], np.int16)
         self.vnet = np.zeros(shape[1:], np.int16)
         self.holes = np.zeros(shape[1:], np.int16)
+        self.under = np.zeros(shape, np.float32)
         self.inpad = np.zeros(shape[1:], np.int16)
         self.hist = np.zeros(shape, np.float32)
         self.vhist = np.zeros(shape[1:], np.float32)
@@ -179,6 +182,19 @@ class Board:
                 self.inpad[at] += m
         for name in self.pads:
             self.stamp_pads(name, 1)
+        chips = {}
+        for p in g["pads"]:
+            if p["layer"] != g["MULTI"]:
+                chips.setdefault(p["ref"], []).append(p)
+        for two in chips.values():
+            if len(two) == 2:
+                a, c = (self.pad_rect(p) for p in two)
+                if a > c:
+                    a, c = c, a
+                gap = ((a[2], a[1], c[0], c[3]) if c[0] > a[2]
+                       else (a[0], a[3], c[2], c[1]))
+                at, m = self.patch("rect", gap, 0.01)
+                self.under[(0,) + at] += UNDER * m
         for holes, r in ((g["MOUNT_HOLES"], g["MOUNT_R"]),
                          (g["POT_BOSSES"], g["BOSS_R"])):
             for x, y in holes:
@@ -306,6 +322,16 @@ class Board:
              + [(cx, cy + k) for k in range(-ry, ry + 1)])
         return [(L, x, y) for L in self.pad_layers(p) for x, y in set(c)]
 
+    def off_centre(self, extra, p):
+        """Charge for crossing a pad anywhere but on its centre lines."""
+        at, m = self.patch("rect", self.pad_rect(p), 0.01)
+        for L in self.pad_layers(p):
+            m = m.astype(np.float32)
+            extra[(L,) + at] += OFF * m
+            for l, x, y in self.pad_cells(p):
+                if l == L:
+                    extra[L, y, x] -= OFF
+
     def route(self, name, clash, first):
         """Lay one net.  clash is the price of a spot another net is using,
         or None to forbid it.  Returns (cost, paths)."""
@@ -314,6 +340,7 @@ class Board:
         hard = self.fix[w] > 0
         vhard = self.vfix > 0
         extra = CROWD / k * (self.near > 0).astype(np.float32)
+        extra += self.under / k
         vextra = (PADVIA / k * (self.inpad > 0)).astype(np.float32)
         if clash is None:
             hard |= self.net[w] > 0
@@ -325,6 +352,8 @@ class Board:
         vhard |= self.holes > 0
         hard, vhard = hard.astype(np.uint8), vhard.astype(np.uint8)
         mine = self.pads[name]
+        for p in mine:
+            self.off_centre(extra, p)
         todo = [self.pad_cells(p) for p in mine]
         tree = {c: 0.0 for c in todo.pop(first % len(mine))}
         total, paths = 0.0, []

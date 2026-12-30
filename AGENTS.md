@@ -123,9 +123,9 @@ loop.
 Do not re-litigate these without new measurements. Each is in `CLAUDE.md`
 with the numbers:
 
-* Trace widths (12 mil signal / 16 mil power) are chosen for **pad
-  proportion**, not current. There is a 26× current margin and 12 mV of
-  drop. Widening them buys nothing.
+* Trace widths (24 mil signal / 32 mil power) are chosen for **looks and
+  pad proportion**, not current. There is a 43× current margin and 6 mV of
+  drop. The owner asked for them; half as wide would work as well.
 * Ground is a **poured plane**, not a routed net, and every SMD ground pad
   is fanned out to it with a via before any signal net is routed.
 * The board size is an **output**, not an input. There is deliberately no

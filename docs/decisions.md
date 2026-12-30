@@ -673,3 +673,30 @@ copper (2105).
 **Decision:** committed; the owner prefers it. This replaces the arcs described in
 the two entries above.
 **Touched the placement?** No.
+
+### 2026-12-30 — traces twice as wide, and a last look at the drawing
+**Question:** can the traces be twice as wide without harm, and what else looks
+untidy up close?
+**Method:** 24/32 mil instead of 12/16 in `tools/neaten_routes.py`, five seeds, the
+two drawn in full verified by `gen_pcb_smd.py`. The tool also learned to charge for crossing a
+pad off its centre lines and for running under a part between its pads. The
+printing changed at the same time: outlines with 45-degree corners, part names
+centred, the knobs' names in the same order as the buttons', one left margin, and
+the electrolytics' plus signs moved out of the way of the trace that leaves the pad.
+**Result:** `TRY=9`, no trace narrower than 24 mil, same board size.
+
+| | 12/16 mil | 24/32 mil |
+|---|---|---|
+| bends | 129 | 136 |
+| vias | 82 | 101 |
+| signal copper | 2127 mm | 2144 mm |
+| op-amp inverting inputs, each | 10-18 mm | 10-18 mm |
+| capacitance to the ground plane, calculated | 1.0 pF/cm | 1.6 pF/cm |
+
+The extra capacitance is about 1 pF on the longest inverting input, against
+resistors of 13k or less: far above the audio band.
+**Decision:** committed; the owner asked for the width. The router in
+`gen_pcb_smd.py` was stopped after 10 minutes at these widths, so when
+`routes.json` does not match the board it now draws its draft at 12/16 mil and
+says so. That draft leaves `LP1` in two pieces; running the tool is the fix.
+**Touched the placement?** No part moved; only the title did.
