@@ -80,7 +80,8 @@ mechanical drawing. See the top of this file's companion discussion in
 ### [serial] Layout — one at a time, claim first
 
 The committed board is pinned by `tools/placement.json`, which
-`tools/arrange_board.py` writes. Change the arrangement there. Do not run
+`tools/arrange_board.py` writes. Change the arrangement there, then run
+`tools/neaten_routes.py` for the traces. Do not run
 `refine_board.py` on it: that moves single parts off the grid.
 
 * **Lengthen the power-up mute.** A J112 at the easy end of its spread releases

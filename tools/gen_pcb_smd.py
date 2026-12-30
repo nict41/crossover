@@ -19,6 +19,7 @@ Units: 1 unit = 10 mil = 0.254 mm.  Everything is placed on a 0.5-unit grid so
 that pad centres land exactly on the routing grid.
 """
 
+import hashlib
 import json
 import math
 import os
@@ -4291,7 +4292,47 @@ if PLANE_PREFILTER:
         print("PREFILTER OK")
         raise SystemExit(0)
 
-FAILED = route_with_ripup()
+# --------------------------------------------------------------------------
+#  the pinned routing
+# --------------------------------------------------------------------------
+# tools/neaten_routes.py lays the traces for looks and saves them.  They are
+# an input here, like placement.json, and only for the board they were made
+# for: anything that moves a pad, a net or a label changes the key and sends
+# this back to the router above.  verify() does not care which it was.
+ROUTES = os.environ.get("ROUTES", os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "routes.json"))
+
+
+def _routes_key():
+    what = [[p["ref"], p["num"], p["net"], p["layer"]]
+            + [round(p[k], 3) for k in ("x", "y", "w", "h")] for p in pads]
+    text = [[round(v, 2) for v in b[:4]]
+            for b in [text_bbox(sh) for sh in shapes] + ART_KEEP if b]
+    rest = [round(v, 3) for v in (BW, BH, CLEAR, SIG_W, PWR_W, VIA_PAD,
+                                  VIA_DRILL)]
+    return hashlib.sha256(json.dumps(
+        [sorted(what, key=str), sorted(text), rest]).encode()).hexdigest()[:16]
+
+
+def pinned_routes():
+    if not _PIN or not os.path.exists(ROUTES):
+        return False
+    doc = json.load(open(ROUTES))
+    if doc["key"] != _routes_key():
+        REPORT.append("tools/routes.json is for another version of this board;"
+                      " routed afresh - run tools/neaten_routes.py")
+        return False
+    reset_routing()
+    ROUTED[:] = [(layer, [tuple(p) for p in pts], name)
+                 for layer, name, pts in doc["routes"]]
+    VIAS[:] = [tuple(v) for v in doc["vias"]]
+    return True
+
+
+if os.environ.get("ROUTE_NONE"):       # neaten_routes.py wants only the parts
+    raise SystemExit(0)
+PINNED_ROUTES = pinned_routes()
+FAILED = [] if PINNED_ROUTES else route_with_ripup()
 
 # ==========================================================================
 #  independent verification - exact geometry, not the router's own bookkeeping
@@ -4416,7 +4457,7 @@ def tidy_traces():
     lines = [segs(*r) for r in ROUTED]
     before = after = arcs = 0
     for n, (layer, pts, name) in enumerate(ROUTED):
-        raw = raw_corners(pts)
+        raw = pts if PINNED_ROUTES else raw_corners(pts)
         if len(raw) < 3:
             continue
         others = [f for f in solid if layer in f["L"]]
@@ -4474,7 +4515,7 @@ def tidy_traces():
 
         best = [p for k, p in enumerate(raw)
                 if k in (0, len(raw) - 1) or bend(raw, k) > 1e-6]
-        for _pass in range(3):
+        for _pass in range(0 if PINNED_ROUTES else 3):
             new = shortcut(best)
             if len(new) >= len(best):
                 break
@@ -4493,7 +4534,7 @@ def tidy_traces():
             room = min(math.dist(best[i - 1], best[i]) - used,
                        ahead / (1 if i == len(best) - 2 else 2))
             used = 0.0
-            for r in FILLETS:
+            for r in FILLETS[3:] if PINNED_ROUTES else FILLETS:
                 if r * t > room:
                     continue
                 radius[i] = r

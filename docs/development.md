@@ -76,6 +76,9 @@ tools/       gen_schematic.py     — generates the schematics
              validate_fab.py      — EasyEDA import + JLCPCB limit checks
              placement.json       — INPUT: where every part sits, and the net order
              arrange_board.py     — writes it: the grid layout the board uses
+             routes.json          — the traces and vias, for exactly that placement
+             neaten_routes.py     — writes it: few bends, few vias, none in a pad
+             neaten.c             — its path search
              refine_board.py      — tidies that placement, judged by the router
              find_board.py        — searches seeds/route orders for a new board
              gen_spice.py         — SPICE deck, from the same netlist as the board

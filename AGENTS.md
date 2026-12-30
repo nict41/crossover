@@ -75,7 +75,9 @@ This decides whether you can work in parallel with anyone else.
 
 The committed placement is an input, `tools/placement.json`. A change to the
 netlist that keeps the same parts only needs a re-route. If that
-leaves problems, re-run `tools/arrange_board.py` with another `FIRST` seed.
+leaves problems, re-run `tools/arrange_board.py` with another `FIRST` seed. Once
+it is clean, run `tools/neaten_routes.py`: `tools/routes.json` only fits the board
+it was made for, and the generator says so when it does not.
 
 Anything that changes **the list of parts, footprint geometry, the panel
 or rear rows, `MOUNT_*` or `EDGE*`** can invalidate the
@@ -101,7 +103,8 @@ python3 tools/gen_pcb_smd.py       # the board: places, routes, verifies
 python3 tools/gen_spice.py         # the simulation deck
 python3 tools/run_sim.py           # circuit verification suite (needs ngspice)
 python3 tools/validate_fab.py      # EasyEDA import + JLCPCB limits + docs
-python3 tools/arrange_board.py     # lay the parts out on the grid, then re-route
+python3 tools/arrange_board.py     # lay the parts out on the grid
+python3 tools/neaten_routes.py     # then lay the traces neatly, tools/routes.json
 python3 tools/find_board.py --seeds 1-24 --jobs 4    # search for a new board
 ```
 
