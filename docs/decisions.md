@@ -632,3 +632,30 @@ and keep touching its own.
 it would pull parts off the grid. Not confirmed: how the bare-copper curves and
 the matte black finish come out of the fab.
 **Touched the placement?** Yes.
+
+### 2026-12-29 — traces laid for looks
+**Question:** can the wiring be made as tidy as the parts, and what does it cost?
+**Method:** `tools/neaten_routes.py` lays all nets again with a price on bends, vias,
+crowding, slanting runs, and running against a layer's direction (Inner2 upright,
+Bottom level). Nets may overlap at first at a rising price, then each is lifted and
+laid again on the finished board. Vias may not touch a surface-mount pad. The
+high-impedance nodes count length three times over. Eleven boards were drawn and
+all verified; the first settings, which allowed slanting runs, looked worse than
+what they replaced.
+**Result:** `TRY=6`, saved in `tools/routes.json`.
+
+| | shortest path | neat |
+|---|---|---|
+| bends | 228 | 153 |
+| slanting runs | 327 mm | 47 mm |
+| vias | 114 | 84 |
+| vias touching a surface-mount pad | 79 | 0 |
+| signal copper | 1992 mm | 2105 mm |
+| op-amp inverting inputs, each | 8-15 mm | 9-18 mm |
+| `INPUT` / `N160_280` | 24 / 14 mm | 31 / 17 mm |
+
+A via in a pad can draw solder away from the joint, so that row is a gain for
+assembly and not only for looks.
+**Decision:** committed. The router in `gen_pcb_smd.py` still runs whenever
+`routes.json` does not match the board.
+**Touched the placement?** No.

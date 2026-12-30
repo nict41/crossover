@@ -26,7 +26,8 @@ python3 tools/gen_kicad_pcb.py    # KiCad routing seed: placed, never wired
 python3 tools/gen_pcb_smd.py      # SMD board, routed + verified (needs numpy)
 python3 tools/gen_range_diagram.py
 python3 tools/validate_fab.py --online   # EasyEDA import + JLCPCB limits
-python3 tools/arrange_board.py     # lay the parts out on the grid, then re-route
+python3 tools/arrange_board.py     # lay the parts out on the grid
+python3 tools/neaten_routes.py     # then lay the traces neatly, tools/routes.json
 python3 tools/find_board.py --seeds 1-24 --route-seeds 0-7   # search for a clean board
 ```
 
@@ -1227,7 +1228,8 @@ job: run it with a timeout and don't poll it in a tight loop.
 
 Placement and route order pinned by `tools/placement.json` (a grid
 laid out by `tools/arrange_board.py`), 86 footprints, 242 pads,
-184 tracks, 114 vias, 1992 mm of signal copper, 59% utilised. Setting `SEED`
+219 tracks, 84 vias, 2105 mm of signal copper, 59% utilised. The traces
+are laid by `tools/neaten_routes.py`. Setting `SEED`
 still anneals from scratch and ignores the pin. `verify()` passes every check and `validate_fab.py` passes
 offline, including the LCSC stock query.
 
