@@ -1228,7 +1228,7 @@ job: run it with a timeout and don't poll it in a tight loop.
 
 Placement and route order pinned by `tools/placement.json` (a grid
 laid out by `tools/arrange_board.py`), 86 footprints, 242 pads,
-219 tracks, 84 vias, 2105 mm of signal copper, 59% utilised. The traces
+217 tracks, 82 vias, 2127 mm of signal copper, 59% utilised. The traces
 are laid by `tools/neaten_routes.py`. Setting `SEED`
 still anneals from scratch and ignores the pin. `verify()` passes every check and `validate_fab.py` passes
 offline, including the LCSC stock query.

@@ -4342,7 +4342,7 @@ FAILED = [] if PINNED_ROUTES else route_with_ripup()
 # check a candidate path for real before committing it, not just hope a
 # relaxed pass is safe because it usually is)
 # ==========================================================================
-#  round the corners
+#  cut the corners
 # ==========================================================================
 def raw_corners(pts):
     """Undo chamfer(): the right-angled path the router found."""
@@ -4369,31 +4369,22 @@ def raw_corners(pts):
             if k == 0 or math.dist(p, out[k - 1]) > 1e-9]
 
 
-def fillet(raw, radius):
-    """`raw` with bend i turned into an arc of radius[i], drawn as short
-    straight pieces no more than 12 degrees apart."""
+def cut_corners(raw, cut):
+    """`raw` with bend i cut off by a straight piece that starts cut[i]
+    before it and ends cut[i] after: 45 degrees, for a square corner."""
     out = [raw[0]]
     for i in range(1, len(raw) - 1):
-        r, turn = radius[i], bend(raw, i)
-        if r <= 0 or turn < 0.01:
+        if cut[i] <= 0:
             out.append(raw[i])
             continue
-        cx, cy = raw[i]
-        a, b = math.dist(raw[i - 1], raw[i]), math.dist(raw[i], raw[i + 1])
-        ux, uy = (cx - raw[i - 1][0]) / a, (cy - raw[i - 1][1]) / a
-        vx, vy = (raw[i + 1][0] - cx) / b, (raw[i + 1][1] - cy) / b
-        t = r * math.tan(turn / 2)
-        side = 1.0 if ux * vy - uy * vx > 0 else -1.0
-        x, y = cx - ux * t, cy - uy * t
-        ox, oy = x - side * uy * r, y + side * ux * r
-        n = max(2, int(math.ceil(math.degrees(turn) / 12)))
-        for k in range(n + 1):
-            w = side * turn * k / n
-            dx, dy = x - ox, y - oy
-            out.append((ox + dx * math.cos(w) - dy * math.sin(w),
-                        oy + dx * math.sin(w) + dy * math.cos(w)))
+        for p in (raw[i - 1], raw[i + 1]):
+            k = cut[i] / math.dist(raw[i], p)
+            out.append((raw[i][0] + k * (p[0] - raw[i][0]),
+                        raw[i][1] + k * (p[1] - raw[i][1])))
     out.append(raw[-1])
-    return out
+    # Two cuts that share a whole run between them meet at a point.
+    return [p for k, p in enumerate(out)
+            if k == 0 or math.dist(p, out[k - 1]) > 1e-6]
 
 
 def bend(raw, i):
@@ -4416,16 +4407,18 @@ def octilinear(a, b):
             [a, (ax + rx, ay + ry), (bx - rx, by - ry), b]]
 
 
-FILLETS = (24.0, 18.0, 13.0, 9.0, 6.5, 4.5, 3.0, 2.0, 1.2)
+# How far back from a square corner the cut starts, most wanted first.  One
+# size everywhere looks best; the rest are for corners without room for it.
+CUTS = (5.0, 4.0, 3.0, 2.0, 1.5, 1.0)
 
 
 def tidy_traces():
-    """Straighten every trace, then round its bends.
+    """Straighten every trace, then cut its square corners to 45 degrees.
 
     The router works on a 0.25-unit grid one cell at a time, so its
     diagonals are staircases and a long run may carry a dozen tiny jogs.
     Each trace is redrawn with the fewest level, upright and 45-degree runs
-    that fit, and every remaining bend gets the largest radius its
+    that fit, and every square corner left gets the largest cut its
     neighbours leave room for.
 
     It may never cost anything: a change is kept only if it clears every
@@ -4455,7 +4448,7 @@ def tidy_traces():
                      net=name) for a, b in zip(pts, pts[1:])]
 
     lines = [segs(*r) for r in ROUTED]
-    before = after = arcs = 0
+    before = after = square = 0
     for n, (layer, pts, name) in enumerate(ROUTED):
         raw = pts if PINNED_ROUTES else raw_corners(pts)
         if len(raw) < 3:
@@ -4525,32 +4518,34 @@ def tidy_traces():
         before += len(raw) - 2
         after += len(best) - 2
 
-        # -- round
-        radius = [0.0] * len(best)
+        # -- cut
+        cut = [0.0] * len(best)
         used = 0.0                    # of the run arriving at this bend
         for i in range(1, len(best) - 1):
-            t = math.tan(bend(best, i) / 2)
             ahead = math.dist(best[i], best[i + 1])
             room = min(math.dist(best[i - 1], best[i]) - used,
                        ahead / (1 if i == len(best) - 2 else 2))
             used = 0.0
-            for r in FILLETS[3:] if PINNED_ROUTES else FILLETS:
-                if r * t > room:
+            if bend(best, i) < 1.5:   # a 45-degree bend is as wanted
+                continue
+            for c in CUTS:
+                if c > room:
                     continue
-                radius[i] = r
-                part = fillet(best[i - 1:i + 2], [0, r, 0])
-                if clears(part) and joined(fillet(best, radius)):
-                    used = r * t
-                    arcs += 1
+                cut[i] = c
+                part = cut_corners(best[i - 1:i + 2], [0, c, 0])
+                if clears(part) and joined(cut_corners(best, cut)):
+                    used = c
                     break
-                radius[i] = 0.0
-        ROUTED[n] = (layer, fillet(best, radius), name)
+                cut[i] = 0.0
+            else:
+                square += 1
+        ROUTED[n] = (layer, cut_corners(best, cut), name)
         lines[n] = segs(*ROUTED[n])
-    REPORT.append("traces straightened from %d bends to %d, %d of them arcs"
-                  % (before, after, arcs))
+    REPORT.append("traces straightened from %d bends to %d; %d square corners"
+                  " had no room for a 45-degree cut" % (before, after, square))
 
 
-if os.environ.get("ROUND", "1") != "0":
+if os.environ.get("TIDY", "1") != "0":
     tidy_traces()
 build_features()
 
