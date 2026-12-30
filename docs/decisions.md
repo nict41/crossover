@@ -659,3 +659,17 @@ assembly and not only for looks.
 **Decision:** committed. The router in `gen_pcb_smd.py` still runs whenever
 `routes.json` does not match the board.
 **Touched the placement?** No.
+
+### 2026-12-30 — 45-degree corners instead of arcs
+**Question:** do straight runs with 45-degree corners look neater than arcs of
+several radii?
+**Method:** `tidy_traces()` no longer draws arcs. Every square corner is cut at 45
+degrees, by 1.27 mm where there is room and by less where there is not. Ground
+stubs now line up with their pad and not with the routing grid, which removed a
+0.03 mm step from most of them. Three seeds were laid again; all three verified.
+**Result:** `TRY=7`. Every bend on the board is exactly 45 degrees: 129 bends as laid
+(153 before), 82 vias (84), none touching a surface-mount pad, 2127 mm of signal
+copper (2105).
+**Decision:** committed; the owner prefers it. This replaces the arcs described in
+the two entries above.
+**Touched the placement?** No.

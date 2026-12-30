@@ -55,7 +55,7 @@ the top left are its own three responses, in bare plated copper.
 ![The board in matte black and gold](../pcb/esp-p148-3way-crossover-retuned-quad-smd-finish.png)
 
 ```text
-board 149.6 x 63.5 mm | 86 footprints | 242 pads | 219 tracks | 84 vias
+board 149.6 x 63.5 mm | 86 footprints | 242 pads | 217 tracks | 82 vias
 verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
 ```

@@ -33,8 +33,8 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 GEN = os.path.join(HERE, "gen_pcb_smd.py")
 OUT = os.environ.get("OUT", os.path.join(HERE, "routes.json"))
-# 6 is the committed board.
-TRY = int(os.environ.get("TRY", 6))
+# 7 is the committed board.
+TRY = int(os.environ.get("TRY", 7))
 
 STEP = 0.5                   # grid, in units of 0.254 mm
 SPARE = 0.06                 # clearance beyond the rule, for rounding
@@ -263,17 +263,15 @@ class Board:
                 y = round((p["y"] + dy) / STEP)
                 if self.vfix[y, x] or self.vnet[y, x] or self.holes[y, x]:
                     continue
-                v = (x * STEP, y * STEP)
+                # in line with the pad, not with the grid: no kink in the stub
+                v = (p["x"] if dx == 0 else x * STEP,
+                     p["y"] if dy == 0 else y * STEP)
                 self.copper("pt", v, self.vr, range(self.NL), 1, False)
                 self.hole(v[0], v[1], 1)
                 self.gnd.append(v)
                 if (dx, dy) != (0, 0):
-                    at = (p["x"], v[1]) if dx == 0 else (v[0], p["y"])
-                    seg = [(p["x"], p["y"]), at]
-                    if math.dist(at, v) > 1e-6:
-                        seg.append(v)
-                    for a, b in zip(seg, seg[1:]):
-                        self.copper("seg", (a, b), hw, [0], 1, False)
+                    seg = [(p["x"], p["y"]), v]
+                    self.copper("seg", tuple(seg), hw, [0], 1, False)
                     stubs.append((0, seg))
                 else:
                     print("ground via left in pad", p["ref"], p["num"])

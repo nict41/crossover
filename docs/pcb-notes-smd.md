@@ -24,7 +24,7 @@ The generator routes the board and then checks it with geometry that does not
 reuse the router's own bookkeeping. On the current output:
 
 ```text
-board 149.6 x 63.5 mm | 86 footprints | 242 pads | 219 tracks | 84 vias
+board 149.6 x 63.5 mm | 86 footprints | 242 pads | 217 tracks | 82 vias
 verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
 ```
