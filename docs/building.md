@@ -13,7 +13,7 @@ The file is `pcb/esp-p148-3way-crossover-retuned-quad-smd-pcb.json`.
 | Size | 149.6 × 63.5 mm |
 | Layers | Four |
 | Footprints | 86: JLCPCB fits 69, and you solder the other 17 |
-| Traces | 12 mil for signals, 16 mil for power and ground |
+| Traces | 24 mil (0.61 mm) for signals, 32 mil (0.81 mm) for power and ground |
 | Front edge, left to right | MASTER, LOW mute, LOW volume, MID/LOW frequency, MID mute, MID volume, HIGH/MID frequency, HIGH mute, HIGH volume |
 | Rear edge, left to right | Line input, LOW, MID, HIGH, power |
 
@@ -55,7 +55,7 @@ the top left are its own three responses, in bare plated copper.
 ![The board in matte black and gold](../pcb/esp-p148-3way-crossover-retuned-quad-smd-finish.png)
 
 ```text
-board 149.6 x 63.5 mm | 86 footprints | 242 pads | 217 tracks | 82 vias
+board 149.6 x 63.5 mm | 86 footprints | 242 pads | 236 tracks | 101 vias
 verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
 ```

@@ -438,9 +438,9 @@ The simulation could not see `C16`, because an ideal capacitor has no polarity.
 
 Worth saying explicitly, because these look alarming and are not:
 
-* **Trace widths.** 12 mil signal and 16 mil power carry 13–21× the
-  worst-case current by IPC-2221. They were chosen for pad proportion, not
-  capacity.
+* **Trace widths.** 24 mil signal and 32 mil power carry about 30× the
+  worst-case current by IPC-2221. They were chosen for looks and pad
+  proportion, not capacity.
 * **Two 33 nF in parallel** for each tuning capacitor. Deliberate: it
   keeps every tuning cap the same part from the same reel, and matching
   matters far more here than absolute value.

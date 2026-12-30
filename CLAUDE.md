@@ -473,8 +473,9 @@ noticed, and none of the three was a DRC problem.
 
 ## The supply rails are thick enough, with numbers
 
-Asked and measured, so it does not have to be re-derived: 16 mil power
-traces, 1 oz copper, external layer.
+Asked and measured, so it does not have to be re-derived. This table is
+for the 16 mil power traces of an earlier board, 1 oz copper, external
+layer. They are 32 mil now, which halves the drop and gives a 43x margin.
 
 | | +15V | -15V |
 |---|---|---|
@@ -484,9 +485,9 @@ traces, 1 oz copper, external layer.
 | voltage drop | **12 mV** | **5 mV** |
 
 IPC-2221 gives **1244 mA** for a 16 mil external trace at a 10 C rise, so
-the rails run at 4% of their rating - a **26x** margin. Widening them buys
-nothing measurable; the widths are set by pad proportion, as the note below
-says, and that remains the only reason to change them.
+the rails run at 4% of their rating - a **26x** margin. Widening them bought
+nothing measurable; the widths are set by looks and pad proportion, as the
+note below says.
 
 ## The circuit is simulated, from the same netlist as the board
 
@@ -1197,8 +1198,8 @@ job: run it with a timeout and don't poll it in a tight loop.
 
 ## Design decisions worth not relitigating
 
-* **Trace widths (12 mil signal / 16 mil power)** are chosen for *pad
-  proportion and robustness*, not current capacity. IPC-2221 gives 13–21x
+* **Trace widths (24 mil signal / 32 mil power)** are chosen for *looks,
+  pad proportion and robustness*, not current capacity. IPC-2221 gives 13–21x
   margin at every width considered; 8 mil would carry the current fine but
   reads as an error next to 40 mil pads.
 * **Volume pots are passive attenuators** between each filter output and its
@@ -1228,7 +1229,7 @@ job: run it with a timeout and don't poll it in a tight loop.
 
 Placement and route order pinned by `tools/placement.json` (a grid
 laid out by `tools/arrange_board.py`), 86 footprints, 242 pads,
-217 tracks, 82 vias, 2127 mm of signal copper, 59% utilised. The traces
+236 tracks, 101 vias, 2144 mm of signal copper, 58% utilised. The traces
 are laid by `tools/neaten_routes.py`. Setting `SEED`
 still anneals from scratch and ignores the pin. `verify()` passes every check and `validate_fab.py` passes
 offline, including the LCSC stock query.

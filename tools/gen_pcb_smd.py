@@ -24,6 +24,7 @@ import json
 import math
 import os
 import re
+import sys
 from heapq import heappush, heappop
 
 import numpy as np
@@ -173,13 +174,13 @@ SILK_W = 0.7
 # an 0805 pad) rather than the current-only minimum: a trace noticeably
 # thinner than about 1/3 of the pad it lands on reads as an error, not a
 # design choice, and is worth a few mm of board area to avoid.
-# 12 mil default.  An env knob because the ONE geometry that decides
-# whether an SOIC pin can escape is this number against the 2.5 units of
-# gap between two SOIC pads: a 12 mil trace needs 1.2 + 2 x 0.8 = 2.8
-# units and does not fit, an 8 mil trace needs 0.8 + 1.6 = 2.4 and does.
-# Everything else on the board has room either way.
-SIG_W = float(os.environ.get("SIG_W", 1.2))   # (1:3.3 vs an 0805 pad)
-PWR_W = 1.6                           # 16 mil - +15V, -15V, GND      (1:2.5 vs an 0805 pad)
+#
+# Those reasons gave 12 and 16 mil.  They were doubled for looks on
+# 2026-12-30: the owner likes bold traces and the board had the room.
+# No trace runs between two SOIC pins at either width: the gap is 2.5 units
+# and even 12 mil needs 1.2 + 2 x 0.8 = 2.8.
+SIG_W = float(os.environ.get("SIG_W", 2.4))   # (1:1.7 vs an 0805 pad)
+PWR_W = float(os.environ.get("PWR_W", 3.2))   # 32 mil - +15V, -15V, GND
 POWER_NETS = {"+15V", "-15V", "GND"}
 
 
@@ -474,10 +475,10 @@ def _beside(box, s, size, local_dir, emit):
         ax, ay = bx1 + gap, (by0 + by1) / 2 + 0.4 * size
     elif ox < -0.5:
         ax, ay = bx0 - gap - w, (by0 + by1) / 2 + 0.4 * size
-    elif oy < -0.5:
-        ax, ay = bx0, by0 - gap
+    elif oy < -0.5:                       # above or below: centred on the box
+        ax, ay = (bx0 + bx1 - w) / 2, by0 - gap
     else:
-        ax, ay = bx0, by1 + gap + size
+        ax, ay = (bx0 + bx1 - w) / 2, by1 + gap + size
     xf_push(0.0, 0.0, 0)
     try:
         emit(ax, ay, s, size)
@@ -725,7 +726,9 @@ def fp_elec(ref, x, y, net_of, value):
           TOPSILK, SILK_W)
     silk_ref_beside((x - 12.5, y - r, x + 12.5, y + r), ref, DESIG_SIZE,
                     label_up())
-    silk(x - 15.5, y + 1, "+")
+    # Raised, so that a trace can leave the pad straight ahead.
+    up = y + 7 * label_up()[1]
+    silk_beside((x - r, up - 1, x + r, up + 1), "+", DESIG_SIZE, (-1, 0))
     fp_end(ref, _m, x, y)
     part_record(ref, value, x, y, True, "CASE-D5xL5.4")
 
@@ -831,7 +834,6 @@ def fp_pot(pkg_ref, gang_a, gang_b, x, y, net_of):
     silk_rect(bx0, by0, bx1, by1)
     flay = by0 - 3
     ftext = "HIGH/MID" if pkg_ref == "VR1" else "MID/LOW"
-    silk(bx0, flay, ftext, LABEL_SIZE)
     rng = RANGES.get(pkg_ref)
     if rng:
         # Its own row, at a smaller size, deliberately narrower than the
@@ -841,10 +843,11 @@ def fp_pot(pkg_ref, gang_a, gang_b, x, y, net_of):
         # wider than the part makes the part wider, and five of them on a
         # fixed panel pitch then shove the whole row apart.  Silkscreen is
         # not decoration here in more ways than one.
-        silk(bx0, flay - 7, rng, LABEL_SIZE - 1.4)
-        silk_ref(bx0, flay - 15, pkg_ref, LABEL_SIZE)
+        silk(bx0, flay - 8, rng, LABEL_SIZE - 1.4)
+        silk(bx0, flay - 15, ftext, LABEL_SIZE)
     else:
-        silk_ref(bx0, flay - 8, pkg_ref, LABEL_SIZE)
+        silk(bx0, flay - 8, ftext, LABEL_SIZE)
+    silk_ref(bx0, flay, pkg_ref, LABEL_SIZE)
     fp_end(pkg_ref, _m, x, y + 10)
     part_record(pkg_ref, "20k dual", x, y + 10, False, "POT-9MM-DUAL")
 
@@ -875,8 +878,8 @@ def fp_pot_single(ref, x, y, net_of, label):
     bx0, by0, bx1, by1 = x - 18.5, y - 8, x + 18.5, y + 20
     silk_rect(bx0, by0, bx1, by1)
     flay = by0 - 3
-    silk(bx0, flay, label, LABEL_SIZE)
-    silk_ref(bx0, flay - 8, ref, LABEL_SIZE)
+    silk(bx0, flay - 8, label, LABEL_SIZE)
+    silk_ref(bx0, flay, ref, LABEL_SIZE)
     fp_end(ref, _m, x, y)
     # The VALUE comes from the netlist, not from here.  It was the literal
     # "10k log" for every single-gang pot, which is right for VR3-VR5 and
@@ -929,8 +932,8 @@ def fp_switch_ra(ref, x, y, net_of, label):
     track([(bx1, by0), (bx1, by1)], TOPSILK, SILK_W)
     track([(x - 3.0, by1), (bx1, by1)], TOPSILK, SILK_W)
     track([(bx0, by0), (x + 3.0, by0)], TOPSILK, SILK_W)
-    # Designator first, band name second - the reverse of every other
-    # footprint here, and for a reason the checker found: lug pad 7
+    # Designator nearest the body and the band name above it, and the pots
+    # follow suit.  The checker found the reason: lug pad 7
     # straddles the rear body edge, so the line nearest the body has only
     # ~16 units of clear width before it runs into copper.  "SW1" fits
     # there and "MUTE HI" does not (verify(): "silk 'MUTE HI' sits over
@@ -1857,15 +1860,11 @@ def art_line(pts, w=SILK_W):
     track([(x + EDGE_X, y + EDGE) for x, y in pts], TOPSILK, w)
 
 
-def round_box(x0, y0, x1, y1, r=5.0):
-    """A closed outline with round corners."""
-    pts = []
-    for cx, cy, a0 in ((x1 - r, y0 + r, -90), (x1 - r, y1 - r, 0),
-                       (x0 + r, y1 - r, 90), (x0 + r, y0 + r, 180)):
-        for k in range(7):
-            a = math.radians(a0 + 15 * k)
-            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    return pts + pts[:1]
+def cut_box(x0, y0, x1, y1, c=4.0):
+    """A closed outline with its corners cut at 45 degrees, like the traces."""
+    return [(x0 + c, y0), (x1 - c, y0), (x1, y0 + c), (x1, y1 - c),
+            (x1 - c, y1), (x0 + c, y1), (x0, y1 - c), (x0, y0 + c),
+            (x0 + c, y0)]
 
 
 def art_heading(x, y, text, width, onward=False):
@@ -1919,14 +1918,14 @@ def art_response(x0, y0, x1, y1):
 
 ART_FROM = len(shapes)
 if _PIN and "VR1" in RANGES:
-    art_response(64.0, 14.0, 180.0, 56.0)
+    art_response(72.0, 14.0, 180.0, 56.0)
     for _jack in ("J5", "J4", "J3"):
         _x = POSE[_jack][0]
-        art_line(round_box(_x - 34.5, 43.6, _x + 36.5, 73.0))
-    art_line(round_box(468.0, 43.6, 548.0, 73.0))
+        art_line(cut_box(_x - 34.5, 43.6, _x + 36.5, 73.0))
+    art_line(cut_box(468.0, 43.6, 548.0, 73.0))
     art_heading(72.0, 86.6, "HIGH/MID FILTER", 46.0, True)
     art_heading(212.0, 86.6, "MID/LOW FILTER", 46.0, True)
-    art_heading(20.0, 148.0, "INPUT", 34.0, True)
+    art_heading(1.15, 148.0, "INPUT", 34.0, True)
     art_heading(352.0, 86.6, "OUTPUTS", 40.0)
     art_heading(462.0, 124.0, "MUTES", 40.0)
 ART_TO = len(shapes)
@@ -4332,6 +4331,17 @@ def pinned_routes():
 if os.environ.get("ROUTE_NONE"):       # neaten_routes.py wants only the parts
     raise SystemExit(0)
 PINNED_ROUTES = pinned_routes()
+if not PINNED_ROUTES and __name__ == "__main__":
+    # The shortest-path router can take many minutes at the committed widths:
+    # traces this fat need laying by neaten_routes.py.  Its board is only a
+    # draft, so it is drawn at the widths it was built for.
+    if not {"SIG_W", "PWR_W"} & set(os.environ):
+        os.environ.update(SIG_W="1.2", PWR_W="1.6")
+        sys.stdout.flush()
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+    REPORT.append("a draft, with traces %.0f/%.0f mil wide - run"
+                  " tools/neaten_routes.py for the real ones"
+                  % (SIG_W * 10, PWR_W * 10))
 FAILED = [] if PINNED_ROUTES else route_with_ripup()
 
 # ==========================================================================

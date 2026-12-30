@@ -4,7 +4,7 @@
 `tools/gen_pcb_smd.py`. **149.6 × 63.5 mm**, four layers, fully routed,
 with nine front-panel controls on the board - a frequency pot and a volume
 trim for each of the three bands, a master volume, and a mute button per
-band - trace width matched to purpose (12 mil signal, 16 mil +15V/-15V/GND), and
+band - trace width matched to purpose (24 mil signal, 32 mil +15V/-15V/GND), and
 45° chamfered corners throughout.
 
 Beyond the filter it carries buffered outputs with build-out resistors, DC
@@ -24,7 +24,7 @@ The generator routes the board and then checks it with geometry that does not
 reuse the router's own bookkeeping. On the current output:
 
 ```text
-board 149.6 x 63.5 mm | 86 footprints | 242 pads | 217 tracks | 82 vias
+board 149.6 x 63.5 mm | 86 footprints | 242 pads | 236 tracks | 101 vias
 verified: all nets connected, all clearances >= 8 mil, no unrouted nets,
           pads match the schematic exactly
 ```
@@ -101,7 +101,7 @@ The checks are:
 
 * **Clearance** — every pair of copper features (pad, track segment, via) that
   shares a layer and belongs to different nets, by exact geometric distance,
-  using each net's *actual* trace width (12 mil signal, 16 mil power/ground -
+  using each net's *actual* trace width (24 mil signal, 32 mil power/ground -
   see "Trace widths" below). Must be ≥ 8 mil. JLCPCB's limit is 5 mil, so
   there is margin.
 * **Connectivity** — union-find over touching same-net features, vias linking
@@ -199,8 +199,8 @@ now matched to purpose:
 
 | | Width | Carries |
 |---|---|---|
-| Signal | 12 mil | A few mA at most - the crossover's actual audio signal |
-| +15V, -15V, GND | 16 mil | The combined supply current of both quad op-amps, and (GND) the audio return path |
+| Signal | 24 mil | A few mA at most - the crossover's actual audio signal |
+| +15V, -15V, GND | 32 mil | The combined supply current of both quad op-amps, and (GND) the audio return path |
 
 **Current capacity was never the constraint at any width considered**, and
 that's worth being explicit about rather than implying otherwise. By
@@ -210,13 +210,15 @@ IPC-2221's external-layer formula for 1 oz copper,
 | Width | Capacity | vs. ~58 mA worst case (both op-amps, loaded) |
 |---|---|---|
 | 8 mil (the original, one-size-fits-all trace) | ~750 mA | ~13× |
-| 12 mil (current signal) | ~1.0 A | ~17× |
-| 16 mil (current power/ground) | ~1.25 A | ~21× |
+| 12 mil (signal until 2026-12-30) | ~1.0 A | ~17× |
+| 16 mil (power/ground until then) | ~1.25 A | ~21× |
+| 24 mil (current signal) | ~1.7 A | ~29× |
+| 32 mil (current power/ground) | ~2.1 A | ~35× |
 
 So why not stay at 8 mil and save the board area? Because a trace
 noticeably thinner than its pad reads as a mistake, not a design choice, on
-a board this densely packed with fat hand-solder-friendly pads. 12/16 mil
-puts signal traces at roughly 1:3.3 and power traces at roughly 1:2.5 against
+a board this densely packed with fat hand-solder-friendly pads. The first
+answer was 12/16 mil, which put signal traces at roughly 1:3.3 and power traces at roughly 1:2.5 against
 an 0805 pad's 40 mil short dimension - inside the range of thumb that PCB
 layout guides commonly cite for a trace that looks intentional rather than
 broken (e.g. the general routing-technique discussions at
@@ -228,6 +230,10 @@ board area, but the courtyard fix and the rotation-aware placement search
 below (which shrank the board on their own) more than paid for it - the
 final board is *smaller* than the 76.2 × 50.8 mm version that used thinner
 traces, not larger.
+
+Both were doubled on 2026-12-30, to 24/32 mil, because the owner prefers the
+look and the board had the room. It costs vias, not size; `docs/decisions.md`
+has the measurements.
 
 Getting this correct (not just wider) took two real fixes, both caught by the
 clearance check rather than assumed:
